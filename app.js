@@ -299,7 +299,7 @@ function draw(d) {
   $('alerts').innerHTML = (d.alerts || []).map(function (a) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
-  drawInv(d);
+  drawInv(d); drawShifts(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
 // ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
@@ -578,4 +578,32 @@ function invSet(id) {
 function invDel(id) {
   if (!confirm('למחוק את הפריט?')) return;
   api({ api: 'invdel', id: id }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+
+// ---------- משמרות ותגבור ----------
+function drawShifts(d) {
+  var box = $('shifts'); if (!box) return;
+  var s = d.shifts || [];
+  if (!s.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="sect">📅 השבוע</div><div class="rows">' + s.map(function (x) {
+    var what, act = '';
+    if (x.type === 'work') what = '<b>העובד</b> · ' + esc(x.line);
+    else if (x.type === 'extra') {
+      what = (x.who ? '<b>✅ ' + esc(x.who) + '</b>' : '<b class="red">תגבור – מי יוצא?</b>') + '<div class="small">' + esc((x.machines || []).join(', ')) + '</div>';
+      if (role === 'admin') {
+        var me = localStorage.getItem('go2go_name') || '';
+        if (!x.who) act = '<button class="sbtn go2" onclick="shiftGo(\'' + x.day + '\',0)">אני יוצא</button>';
+        else if (me && x.who === me) act = '<button class="sbtn grey2" onclick="shiftGo(\'' + x.day + '\',1)">ביטול</button>';
+      }
+    } else what = '<span class="small">אין סבב</span>';
+    return '<div class="r' + (x.today ? ' today' : '') + '"><span>' + (x.today ? 'היום' : 'יום ' + esc(x.he)) + ' <span class="small">' + esc(x.date) + '</span></span><div class="rv">' + what + '</div>' + act + '</div>';
+  }).join('') + '</div>';
+}
+function shiftGo(day, drop) {
+  var who = localStorage.getItem('go2go_name') || '';
+  if (!drop && !who) { who = (prompt('מה השם שלך?', '') || '').trim(); if (!who) return; localStorage.setItem('go2go_name', who); }
+  if (drop && !confirm('לבטל? התגבור יחזור להיות פנוי.')) return;
+  toast('שומר...');
+  api({ api: 'shift', day: day, who: who, drop: drop ? '1' : '' }).then(function (r) { toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
