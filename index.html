@@ -88,8 +88,8 @@ button:disabled{opacity:.5}
 <div id="login" style="display:none">
   <img src="icon-512.png" alt="">
   <h2>ברוכים הבאים ל־go2go</h2>
-  <div class="sub">הקלד את קוד הכניסה שקיבלת</div>
-  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+  <div class="sub">הקלד את קוד הכניסה או את מספר הטלפון שלך</div>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="15">
   <button class="btn" onclick="doLogin()">כניסה</button>
   <div class="msg" id="lmsg" style="color:#dc2626"></div>
 </div>
@@ -165,6 +165,6 @@ button:disabled{opacity:.5}
 </nav>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

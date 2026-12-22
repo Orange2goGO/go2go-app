@@ -30,7 +30,7 @@ function doLogin() {
   $('lmsg').textContent = 'בודק...';
   fetch(API + '?api=login&code=' + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (j) {
     if (!j.role) { $('lmsg').textContent = 'הקוד לא נכון. נסה שוב.'; return; }
-    code = c; role = j.role;
+    code = c; role = j.role; if (j.me) localStorage.setItem('go2go_name', j.me);
     localStorage.setItem('go2go_code', code); localStorage.setItem('go2go_role', role);
     cfg('code', code);
     start();
@@ -709,6 +709,7 @@ var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', '
 var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
 var LEAD_TPL = {}; // סוג הליד = סוג הנוסח
 function myName(ask) {
+  if (data && data.me) { localStorage.setItem('go2go_name', data.me); return data.me; }
   var n = localStorage.getItem('go2go_name') || '';
   if (!n && ask) { n = (prompt('מה השם שלך? (כדי שיראו מי טיפל)', '') || '').trim(); if (n) localStorage.setItem('go2go_name', n); }
   return n;
@@ -743,7 +744,7 @@ function drawLeads(d, keepFocus) {
   var cards = pageList.map(function (x) {
     var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
     return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? '🆕 ' : '') + esc(x.name) + '</div>' + st + '</div>' +
-      '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + '</div>' +
+      '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + (role === 'admin' && x.owner ? ' · 📌 של ' + esc(x.owner) : '') + '</div>' +
       dueTxt(x) +
       '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>' +
       (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
