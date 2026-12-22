@@ -148,6 +148,7 @@ function draw(d) {
       (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
       (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
       (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+      cleanLine(x, d.cleanDays || 7) +
       (editing === x.name ? editBox(x, i) : '') +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
@@ -171,6 +172,25 @@ function draw(d) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
+}
+// ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
+function cleanLine(x, max) {
+  var dd = x.cleanDays, late = dd == null || dd >= max;
+  var txt = dd == null ? 'עוד לא נרשם ניקוי יסודי'
+    : 'ניקוי יסודי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
+  return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>' +
+    '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
+}
+function doClean(b) {
+  var who = localStorage.getItem('go2go_name') || '';
+  who = prompt('מי ניקה את ' + b.getAttribute('data-he') + '?\nכתוב את השם שלך:', who);
+  if (who == null) return;
+  who = who.trim();
+  if (!who) { toast('צריך לכתוב שם'); return; }
+  localStorage.setItem('go2go_name', who);
+  b.disabled = true; b.textContent = 'רושם...';
+  api({ api: 'clean', m: b.getAttribute('data-m'), who: who }).then(function (r) { toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); b.disabled = false; b.textContent = '✅ סיימתי ניקוי יסודי'; });
 }
 function clr(b) {
   if (!confirm('לנקות את התקלה ב' + b.getAttribute('data-m') + '?')) return;
