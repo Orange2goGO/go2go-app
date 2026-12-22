@@ -269,8 +269,11 @@ function drawM() {
       : '<div class="none">' + (role === 'admin' ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     // אנשי קשר
     sec('👤 אנשי קשר', contactsLine(x) || '<div class="none">אין עדיין.</div>') +
-    (x.zid ? sec('🔄 המכונה תקועה?', '<button class="btn rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + he + '\')">🔄 ריבוט למכונה</button>' +
-      '<div class="small" style="text-align:center">המכונה תכבה ותדלק מחדש. לוקח כמה דקות.</div>') : '') +
+    (x.zid ? sec('🔄 המכונה תקועה?', (x.rebootLock
+      ? '<button class="btn rb" disabled>🔄 ריבוט נעול עוד ' + x.rebootLock + ' דקות</button>' +
+        '<div class="small" style="text-align:center">הרגע נעשה ריבוט. מחכים שהמכונה תעלה.</div>'
+      : '<button class="btn rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + he + '\')">🔄 ריבוט למכונה</button>' +
+        '<div class="small" style="text-align:center">המערכת עושה ריבוט לבד בתקלה. ידני רק אם הגיעה הודעה שלא הסתדר.</div>')) : '') +
     '</div>';
   box.innerHTML = h; box.style.display = 'block';
 }
