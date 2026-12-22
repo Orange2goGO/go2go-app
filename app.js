@@ -49,7 +49,7 @@ function tab(t) {
     $('n-' + x).className = x === t ? 'on' : '';
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'מכירות', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'כספים', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
@@ -286,7 +286,7 @@ function draw(d) {
   $('alerts').innerHTML = (d.alerts || []).map(function (a) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
-  drawInv(d); drawShifts(d);
+  drawInv(d); drawShifts(d); drawFin(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
 // ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
@@ -593,4 +593,103 @@ function shiftGo(day, drop) {
   toast('שומר...');
   api({ api: 'shift', day: day, who: who, drop: drop ? '1' : '' }).then(function (r) { toast(r.msg); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+
+// ---------- כספים: הכנסות, הוצאות, חשבוניות ----------
+var finMonth = '', finCache = null;
+function nis(n) { return Math.round(n || 0).toLocaleString('en-US') + ' ₪'; }
+function monthHe(ym) {
+  var M = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  return M[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+}
+function drawFin(d) {
+  var box = $('fin'); if (!box || role !== 'admin') return;
+  if (d.fin && !d.fin.error && (!finMonth || d.fin.month === finMonth)) finCache = d.fin;
+  var f = finCache;
+  if (!f) { box.innerHTML = d.fin && d.fin.error ? '<div class="warn">' + esc(d.fin.error) + '</div>' : ''; return; }
+  var cur = new Date().toISOString().slice(0, 7);
+  var h = '<div class="finhead"><div class="mnav"><button onclick="finGo(-1)">›</button><span>' + monthHe(f.month) + '</span>' +
+    (f.month < cur ? '<button onclick="finGo(1)">‹</button>' : '<span style="width:44px"></span>') + '</div>' +
+    '<div class="small" style="margin-top:8px">רווח החודש</div><div class="bignum ' + (f.profit < 0 ? 'red' : 'green') + '">' + nis(f.profit) + '</div>' +
+    '<div class="finnums"><div><b>' + nis(f.income) + '</b><span>הכנסות</span></div><div><b>' + nis(f.expenses) + '</b><span>הוצאות</span></div></div>' +
+    '<div class="small" style="margin-top:6px">הכנסות לפי הממשק הסיני, ' + f.days + ' ימים עם נתונים</div></div>' +
+    '<button class="btn" onclick="expBox()">📷 הוספת הוצאה / חשבונית</button>';
+  var rows = f.machines.filter(function (m) { return m.income || m.exp; });
+  if (rows.length) h += '<div class="sect">🍊 לפי מכונה</div><table class="ftab"><tr><th>מכונה</th><th>הכנסות</th><th>הוצאות</th><th>רווח</th></tr>' +
+    rows.map(function (m) {
+      return '<tr><td>' + esc(m.name) + '</td><td>' + nis(m.income) + '</td><td>' + nis(m.exp) + '</td><td class="' + (m.income - m.exp < 0 ? 'red' : '') + '"><b>' + nis(m.income - m.exp) + '</b></td></tr>';
+    }).join('') + '</table>';
+  h += '<div class="sect">🧾 הוצאות החודש (' + f.items.length + ')</div>' + (f.items.map(function (x) {
+    return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
+      '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + ' · ' + esc(x.cat) + ' · ' + esc(x.machine) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
+      (x.url ? '<a href="' + esc(x.url) + '" target="_blank">📄</a>' : '<span class="small">אין קובץ</span>') +
+      '<button onclick="expDel(\'' + esc(x.id) + '\')">🗑️</button></div>';
+  }).join('') || '<div class="none">אין הוצאות בחודש הזה.</div>');
+  h += '<div class="grid" style="margin-top:12px">' + (f.folder ? '<a class="btn" style="background:#64748b;text-align:center;text-decoration:none" href="' + esc(f.folder) + '" target="_blank">📁 תיקיית החשבוניות</a>' : '') +
+    '<button class="btn" style="background:#64748b" onclick="cpaBox()">📨 סיכום לרואה החשבון</button></div>';
+  box.innerHTML = h;
+}
+function finGo(step) {
+  var f = finCache; if (!f) return;
+  var y = +f.month.slice(0, 4), m = +f.month.slice(5) + step;
+  if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+  finMonth = y + '-' + ('0' + m).slice(-2);
+  toast('טוען...');
+  api({ api: 'fin', month: finMonth }).then(function (r) { finCache = r.data.fin; draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+var expFile = '';
+function expBox() {
+  var f = finCache; expFile = '';
+  overlay('<div class="ovn">הוצאה חדשה</div>' +
+    '<label class="btn" style="display:block;text-align:center;background:#ea580c">📷 צילום או קובץ של החשבונית<input type="file" accept="image/*,application/pdf" style="display:none" onchange="expPick(this)"></label>' +
+    '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא נבחר קובץ (אפשר גם בלי)</div>' +
+    '<label>סכום ₪</label><input id="x-amt" type="number" inputmode="decimal" placeholder="למשל 350">' +
+    '<label>ספק</label><input id="x-ven" placeholder="למשל: פרדס כהן">' +
+    '<div class="row2"><div style="flex:1"><label>תאריך</label><input id="x-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+    '<div style="flex:1"><label>קטגוריה</label><select id="x-cat">' + f.catList.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div></div>' +
+    '<label>מכונה</label><select id="x-m"><option value="">כללי (כל העסק)</option>' + f.names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
+    '<label>הערה</label><input id="x-note" placeholder="לא חובה">' +
+    '<button class="btn" id="x-save" onclick="expSave()">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function expPick(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var show = function (t) { $('x-prev').textContent = t; };
+  if (f.type === 'application/pdf') {
+    if (f.size > 8e6) { show('הקובץ גדול מדי (עד 8MB)'); return; }
+    var r = new FileReader(); r.onload = function () { expFile = r.result; show('✅ ' + f.name); }; r.readAsDataURL(f); return;
+  }
+  var img = new Image();
+  img.onload = function () {
+    var s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    expFile = c.toDataURL('image/jpeg', 0.75); URL.revokeObjectURL(img.src);
+    $('x-prev').innerHTML = '<img src="' + expFile + '" style="max-height:120px;border-radius:10px">';
+  };
+  img.onerror = function () { show('לא הצלחתי לקרוא את התמונה'); };
+  img.src = URL.createObjectURL(f);
+}
+function expSave() {
+  var p = { api: 'exp', amount: $('x-amt').value, vendor: $('x-ven').value.trim(), date: $('x-date').value, cat: $('x-cat').value, machine: $('x-m').value, note: $('x-note').value, file: expFile, month: ($('x-date').value || '').slice(0, 7) };
+  if (!(parseFloat(p.amount) > 0)) { toast('צריך סכום'); return; }
+  if (!p.vendor) { toast('צריך ספק'); return; }
+  $('x-save').disabled = true; toast('שומר...');
+  apiPost(p).then(function (r) { finMonth = p.month; finCache = r.data.fin; overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { $('x-save').disabled = false; toast('שגיאה: ' + e.message); });
+}
+function expDel(id) {
+  if (!confirm('למחוק את ההוצאה? גם הקובץ שלה יימחק.')) return;
+  toast('מוחק...');
+  api({ api: 'expdel', id: id, month: finCache.month }).then(function (r) { finCache = r.data.fin; toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function cpaBox() {
+  var f = finCache, cats = Object.keys(f.cats);
+  var t = 'שלום,\nמצורף סיכום הוצאות go2go לחודש ' + monthHe(f.month) + '.\n\n' +
+    'סה״כ הוצאות: ' + nis(f.expenses) + ' (' + f.items.length + ' חשבוניות)\n' +
+    cats.map(function (c) { return '• ' + c + ': ' + nis(f.cats[c]); }).join('\n') +
+    '\n\nכל החשבוניות בתיקייה:\n' + (f.folder || '') + '\n\nתודה';
+  overlay('<div class="ovn">סיכום לרואה החשבון</div><div class="small" style="text-align:center;margin-bottom:6px">לא נשלח לבד. מעתיקים ושולחים בוואטסאפ או במייל. צריך לשתף איתו את התיקייה בדרייב.</div>' +
+    '<textarea id="cpa" rows="12" style="width:100%;box-sizing:border-box;font-size:15px;border-radius:10px;padding:10px">' + esc(t) + '</textarea>' +
+    '<button class="btn" onclick="navigator.clipboard.writeText($(\'cpa\').value).then(function(){toast(\'✅ הועתק\')})">📋 העתקה</button>' +
+    '<button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">סגירה</button>');
 }
