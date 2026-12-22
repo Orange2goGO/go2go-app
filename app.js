@@ -169,41 +169,6 @@ function claimRefill(b) {
   api({ api: 'refillwho', m: b.getAttribute('data-m'), who: who }).then(function (r) { toast(r.msg); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); b.disabled = false; });
 }
-// ---------- צילום תקלה ----------
-var photoBtn = null;
-function takePhoto(b) {
-  photoBtn = b;
-  var inp = $('photo-in');
-  if (!inp) {
-    inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-    inp.id = 'photo-in'; inp.style.display = 'none'; inp.onchange = sendPhoto; document.body.appendChild(inp);
-  }
-  inp.value = ''; inp.click();
-}
-function sendPhoto() {
-  var f = this.files && this.files[0], b = photoBtn;
-  if (!f || !b) return;
-  var who = localStorage.getItem('go2go_name') || prompt('מה השם שלך?', '') || '';
-  who = who.trim(); if (who) localStorage.setItem('go2go_name', who);
-  var note = prompt('מה רואים בתמונה? (כמה מילים, אפשר גם להשאיר ריק)', '') || '';
-  var old = b.innerHTML; b.disabled = true; b.innerHTML = 'שולח תמונה...';
-  var img = new Image();
-  img.onload = function () {
-    var s = Math.min(1, 1400 / Math.max(img.width, img.height));
-    var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(img.src);
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({
-      api: 'photo', code: code, m: b.getAttribute('data-m'), fault: b.getAttribute('data-f'), who: who, note: note, img: c.toDataURL('image/jpeg', 0.75) }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (j.error) throw new Error(j.error); toast(j.msg); })
-      .catch(function (e) { toast('שגיאה בשליחת התמונה: ' + e.message); })
-      .then(function () { b.disabled = false; b.innerHTML = old; });
-  };
-  img.onerror = function () { toast('לא הצלחתי לקרוא את התמונה'); b.disabled = false; b.innerHTML = old; };
-  img.src = URL.createObjectURL(f);
-}
-
 // ---------- דף מכונה ----------
 function wazeUrl(x) { return 'https://waze.com/ul?q=' + encodeURIComponent(x.addr || x.he || x.name) + '&navigate=yes'; }
 function infoLines(x, d) {
@@ -342,17 +307,6 @@ function cleanLine(x, max) {
   var txt = dd == null ? 'עוד לא נרשם ניקוי יסודי'
     : 'ניקוי יסודי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
   return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>';
-}
-// פעולות במכונה: מופיעות רק אחרי לחיצה על "פעולות"
-var opened = '';
-function openM(name) { opened = opened === name ? '' : name; draw(data); }
-function actions(x) {
-  var a = '<div class="acts">';
-  if (x.refill && !x.refill.who) a += '<button class="btn me2" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">📦 אני מילאתי את המכונה</button>';
-  a += '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
-  a += '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 דיווח על בעיה בתמונה</button>' +
-    '<div class="small">כשרואים בעיה שהמערכת לא מזהה: נזק, לכלוך, נזילה, מדבקה קרועה. התמונה נשלחת לשותפים.</div>';
-  return a + '</div>';
 }
 function doClean(b) {
   var who = localStorage.getItem('go2go_name') || '';
