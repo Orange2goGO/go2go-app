@@ -751,7 +751,7 @@ function drawLeads(d, keepFocus) {
       '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">📞 ' + esc(x.phone) + '</a>' +
       '<button class="lb" onclick="leadPick(\'' + x.id + '\')">📨 שליחת פרטים</button></div>' +
       '<div class="lbtns">' + ['לא ענה', 'לחזור', 'פגישה', 'מעוניין', 'לא רלוונטי'].map(function (s) {
-        return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="' + (s === 'לחזור' || s === 'פגישה' ? 'dueBox' : 'leadSet') + '(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
+        return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="' + (s === 'פגישה' ? 'meetBox' : s === 'לחזור' ? 'dueBox' : 'leadSet') + '(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
       }).join('') + '<button class="lb sm" onclick="leadNote(\'' + x.id + '\')">📝</button></div></div>';
   }).join('') || '<div class="none">' + (leadF === '📅 להיום' ? '✅ אין למי לחזור היום.' : 'אין לידים כאן.') + '</div>';
   if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
@@ -785,6 +785,29 @@ function leadNote(id) {
   if (n) leadSet(id, x.status === 'חדש' ? 'לחזור' : x.status, n, x.due);
 }
 // מתי לחזור / מתי הפגישה
+function meetBox(id) {
+  var x = leadById(id); if (!x) return;
+  var d0 = new Date(), add = function (n) { return ymd(new Date(d0.getTime() + n * 864e5)); };
+  var who = (x.note || '').match(/👤 ([^–\n]+)/);
+  overlay('<div class="ovt">🤝 קביעת פגישה</div><div class="ovn">' + esc(x.name) + '</div>' +
+    '<div class="lbtns">' + [['מחר', add(1)], ['מחרתיים', add(2)], ['בעוד שבוע', add(7)]].map(function (q) { return '<button class="lb" onclick="$(\'m-day\').value=\'' + q[1] + '\'">' + q[0] + '</button>'; }).join('') + '</div>' +
+    '<div class="row2" style="margin-top:10px"><div style="flex:2"><label>תאריך</label><input id="m-day" type="date"></div>' +
+    '<div style="flex:1"><label>שעה</label><input id="m-time" type="time"></div></div>' +
+    '<label>כמה זמן</label><select id="m-dur"><option value="30">חצי שעה</option><option value="45">45 דקות</option><option value="60">שעה</option></select>' +
+    '<label>מקום / כתובת</label><input id="m-place" placeholder="למשל: הברזל 30 תל אביב, קומה 3">' +
+    '<label>עם מי</label><input id="m-person" value="' + esc(who ? who[1].trim() : '') + '" placeholder="שם ותפקיד">' +
+    '<label>טלפון שלו</label><input id="m-phone" inputmode="tel" value="' + esc(x.phone || '') + '">' +
+    '<label>פרטים (לא חובה)</label><textarea id="m-details" rows="3" placeholder="למשל: לבוא עם דוגמה, חניה בכניסה האחורית"></textarea>' +
+    '<button class="btn" onclick="meetSave(\'' + id + '\')">שמירה ביומן</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function meetSave(id) {
+  var q = { api: 'meet', id: id, day: $('m-day').value, time: $('m-time').value, dur: $('m-dur').value, place: $('m-place').value.trim(),
+    person: $('m-person').value.trim(), phone: $('m-phone').value.trim(), details: $('m-details').value.trim() };
+  if (!q.day || !q.time) { toast('צריך תאריך ושעה'); return; }
+  q.who = myName(true); if (!q.who) return;
+  overlay(''); toast('קובע פגישה...');
+  api(q).then(function (r) { data.leads = r.data.leads; toast(r.msg); drawLeads(data); }).catch(function (e) { toast(e.message); });
+}
 function dueBox(id, st) {
   var x = leadById(id); if (!x) return;
   var d0 = new Date(), add = function (n) { return ymd(new Date(d0.getTime() + n * 864e5)); };
