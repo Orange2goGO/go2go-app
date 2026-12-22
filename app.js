@@ -91,28 +91,68 @@ function money(n) { return Math.round(n).toLocaleString('en-US'); }
 function loadData() {
   return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
 }
+// ---------- קווים ----------
+function myLine() { return localStorage.getItem('go2go_line') || ''; }
+function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(data); }
+function inLine(x) { var l = myLine(); return !l || (l === '-' ? !x.line : x.line === l); }
+function chips(d) {
+  var lines = d.lines || [], l = myLine();
+  if (l && l !== '-' && lines.indexOf(l) < 0) { l = ''; localStorage.removeItem('go2go_line'); }
+  var noLine = d.machines.some(function (m) { return !m.line; });
+  var list = [['', 'כל המכונות']].concat(lines.map(function (x) { return [x, x]; }));
+  if (noLine && role === 'admin') list.push(['-', 'בלי קו']);
+  $('chips').innerHTML = list.map(function (c) {
+    return '<button class="chip' + (c[0] === l ? ' on' : '') + '" onclick="pickLine(\'' + esc(c[0]) + '\')">' + esc(c[1]) + '</button>';
+  }).join('');
+}
+var editing = '';
+function editM(name) { editing = editing === name ? '' : name; draw(data); }
+function saveM(i) {
+  var m = data.machines[i];
+  var he = $('e-he').value, line = $('e-line').value;
+  toast('שומר...');
+  api({ api: 'setm', m: m.name, he: he, line: line }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function editBox(m, i) {
+  var opts = ['<option value="">בלי קו</option>'].concat((data.lines || []).map(function (l) {
+    return '<option' + (l === m.line ? ' selected' : '') + '>' + esc(l) + '</option>';
+  })).join('');
+  return '<div class="edit"><div class="small">שם במערכת: ' + esc(m.name) + '</div>' +
+    '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
+    '<label>קו</label><select id="e-line">' + opts + '</select>' +
+    '<button class="btn" onclick="saveM(' + i + ')">שמירה</button></div>';
+}
+
 function draw(d) {
   data = d;
+  chips(d);
   $('last').textContent = d.last ? 'עודכן לאחרונה: ' + d.last : 'עוד אין נתונים';
   var w = '';
   if (d.stale) w += '<div class="warn">' + (d.ageMin == null ? 'עוד אין נתונים מהמערכת.' : 'אין עדכון כבר ' + d.ageMin + ' דקות. ייתכן שהנתונים לא עדכניים.') + '</div>';
   if (d.error) w += '<div class="warn">העדכון האחרון נכשל: ' + esc(d.error) + '</div>';
   $('warn').innerHTML = w;
   var total = 0;
-  $('machines').innerHTML = d.machines.map(function (x) {
+  var shown = d.machines.map(function (x, i) { return [x, i]; }).filter(function (p) { return inLine(p[0]); });
+  $('machines').innerHTML = shown.map(function (p) {
+    var x = p[0], i = p[1];
     var n = parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = crates(x.cups);
     if (k != null) total += k;
     return '<div class="card ' + cls(x.state) + '">' +
-      '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
-      (x.zid ? '<button class="rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט</button>' : '') + '</div>' +
+      '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div><div>' +
+      (role === 'admin' ? '<button class="eb" title="עריכה" onclick="editM(\'' + esc(x.name) + '\')">✏️</button>' : '') +
+      (x.zid ? '<button class="rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט</button>' : '') + '</div></div>' +
+      (x.line && !myLine() ? '<span class="line">' + esc(x.line) + '</span>' : '') +
       '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
       (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
       (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
       (x.state === 'לא מחובר' ? '<div class="state" style="color:#b45309">לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+      (editing === x.name ? editBox(x, i) : '') +
       '</div>';
-  }).join('') || '<div class="sub">אין מכונות ברשימה.</div>';
-  $('buy').innerHTML = d.machines.length ? '<div class="buybox">🍊 סה״כ להביא למכונות: <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
-  $('faults').innerHTML = d.faults.map(function (x) {
+  }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
+  var ln = myLine() && myLine() !== '-' ? ' ל' + myLine() : '';
+  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + esc(ln) + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
+  $('faults').innerHTML = d.faults.filter(inLine).map(function (x) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
       '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
       '<button class="btn" data-id="' + esc(x.id) + '" data-m="' + esc(x.he || x.machine) + '" onclick="clr(this)">ניקוי תקלה</button></div>';
