@@ -43,18 +43,18 @@ function logout() {
 
 // ---------- לשוניות ----------
 function tab(t) {
-  ['att', 'mac', 'sales', 'alerts'].forEach(function (x) {
+  ['att', 'mac', 'sales', 'lead', 'alerts'].forEach(function (x) {
     $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
     $('n-' + x).className = x === t ? 'on' : '';
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', sales: 'מכירות', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', sales: 'מכירות', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
 }
 function refresh() {
-  if (cur === 'att') loadStatus(); else loadData();
+  if (cur === 'att') loadStatus(); else if (cur === 'lead') loadTpl(); else loadData();
 }
 
 // ---------- נוכחות ----------
@@ -228,9 +228,10 @@ function enablePush() {
 function start() {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
+  $('n-lead').style.display = role === 'admin' ? '' : 'none';
   var q = new URLSearchParams(location.search).get('tab');
   var t = q || localStorage.getItem('go2go_tab') || 'mac';
-  if (t === 'sales' && role !== 'admin') t = 'mac';
+  if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
   tab(t);
   if (t === 'att') loadData();
   pushBar();
@@ -243,3 +244,61 @@ setInterval(function () { if (code && document.visibilityState === 'visible' && 
 document.addEventListener('visibilitychange', function () { if (code && document.visibilityState === 'visible') refresh(); });
 $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
 if (code) { cfg('code', code); start(); } else { $('login').style.display = 'block'; }
+
+// ---------- שליחת פרטים ללקוח (רק מנהל) ----------
+var tpls = null;
+function loadTpl() {
+  if (tpls) return;
+  $('l-prev').textContent = 'טוען נוסחים...';
+  api({ api: 'tpl' }).then(function (r) {
+    tpls = r.list || [];
+    var last = localStorage.getItem('go2go_ltype');
+    $('l-type').innerHTML = tpls.map(function (t) {
+      return '<option' + (t.type === last ? ' selected' : '') + '>' + esc(t.type) + '</option>';
+    }).join('');
+    $('l-files').textContent = r.files && r.files.length ? '📎 יצורפו למייל: ' + r.files.join(', ') : 'אין קבצים לצירוף בתיקייה.';
+    preview();
+  }).catch(function (e) { $('l-prev').textContent = 'שגיאה: ' + e.message; });
+}
+function curTpl() {
+  var v = $('l-type').value;
+  return (tpls || []).filter(function (t) { return t.type === v; })[0];
+}
+function fillT(s) {
+  var n = $('l-name').value.trim(), p = $('l-place').value.trim();
+  s = String(s || '');
+  if (!n) s = s.replace(/היי \[שם\],?/g, 'היי,');
+  return s.split('[שם]').join(n).split('[מקום]').join(p || '[מקום]');
+}
+function preview() {
+  var t = curTpl();
+  if (!t) return;
+  localStorage.setItem('go2go_ltype', t.type);
+  $('l-who').textContent = t.who ? 'פונים אל: ' + t.who : '';
+  $('l-prev').innerHTML = '<b>' + esc(fillT(t.subject)) + '</b>' + esc(fillT(t.body));
+}
+function leadQ() {
+  return { type: $('l-type').value, name: $('l-name').value.trim(), place: $('l-place').value.trim(),
+    email: $('l-email').value.trim(), phone: $('l-phone').value.trim() };
+}
+function sendMail() {
+  var q = leadQ();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.email)) { toast('צריך מייל תקין'); return; }
+  if (!q.place) { toast('צריך שם מקום'); return; }
+  if (!confirm('לשלוח עכשיו מייל ל' + (q.name || q.email) + '?\n' + q.email)) return;
+  var b = $('l-mail'); b.disabled = true; b.textContent = 'שולח...';
+  q.api = 'lead';
+  api(q).then(function (r) { toast(r.msg); $('l-name').value = ''; $('l-place').value = ''; $('l-email').value = ''; $('l-phone').value = ''; preview(); })
+    .catch(function (e) { toast('המייל לא נשלח: ' + e.message); })
+    .then(function () { b.disabled = false; b.textContent = '📧 שליחת מייל עכשיו'; });
+}
+function sendWa() {
+  var t = curTpl(), q = leadQ();
+  if (!t) return;
+  var d = q.phone.replace(/[^0-9]/g, '');
+  if (d.charAt(0) === '0') d = '972' + d.slice(1);
+  var url = 'https://wa.me/' + d + '?text=' + encodeURIComponent(fillT(t.body));
+  q.api = 'leadlog';
+  api(q).catch(function () {});
+  window.location.href = url;
+}

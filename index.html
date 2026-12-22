@@ -65,6 +65,8 @@ button:disabled{opacity:.5}
 .edit{background:#f9fafb;border-radius:10px;padding:10px;margin-top:8px}
 .edit input,.edit select{width:100%;font-size:16px;padding:9px;border:1px solid #d1d5db;border-radius:8px;margin-top:4px;font-family:inherit}
 .edit label{display:block;font-size:14px;color:#4b5563;margin-top:6px}
+.btn.wa{background:#25d366}
+.lead{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);margin:0}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;z-index:9;display:none}
 </style>
 </head>
@@ -107,6 +109,23 @@ button:disabled{opacity:.5}
     <div class="small">מתעדכן כל 5 דקות. סיכום יומי נשלח כהתראה בכל ערב בסביבות 23:45.</div>
   </section>
 
+  <section id="t-lead" class="tab">
+    <h2>שליחת פרטים ללקוח</h2>
+    <div class="edit lead">
+      <label>סוג המקום</label><select id="l-type" onchange="preview()"></select>
+      <div class="small" id="l-who"></div>
+      <label>שם האדם</label><input id="l-name" oninput="preview()" placeholder="למשל: רווית" autocomplete="off">
+      <label>שם המקום</label><input id="l-place" oninput="preview()" placeholder="למשל: מכון ויצמן" autocomplete="off">
+      <label>מייל</label><input id="l-email" type="email" inputmode="email" autocomplete="off" dir="ltr">
+      <label>טלפון (לוואטסאפ)</label><input id="l-phone" type="tel" inputmode="tel" autocomplete="off" dir="ltr">
+    </div>
+    <button class="btn" id="l-mail" onclick="sendMail()">📧 שליחת מייל עכשיו</button>
+    <button class="btn wa" onclick="sendWa()">💬 פתיחה בוואטסאפ</button>
+    <div class="small" id="l-files"></div>
+    <h2>כך ההודעה תיראה</h2>
+    <div class="alert" id="l-prev"></div>
+  </section>
+
   <section id="t-alerts" class="tab">
     <h2>התראות אחרונות</h2>
     <div id="alerts"></div>
@@ -117,10 +136,11 @@ button:disabled{opacity:.5}
   <button id="n-att" onclick="tab('att')"><span>⏱️</span>נוכחות</button>
   <button id="n-mac" onclick="tab('mac')"><span>🍊</span>מכונות</button>
   <button id="n-sales" onclick="tab('sales')" style="display:none"><span>💰</span>מכירות</button>
+  <button id="n-lead" onclick="tab('lead')" style="display:none"><span>📨</span>לקוח</button>
   <button id="n-alerts" onclick="tab('alerts')"><span>🔔</span>התראות</button>
 </nav>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
