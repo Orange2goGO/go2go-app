@@ -703,7 +703,7 @@ function cpaBox() {
 var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '';
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
 var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
-var LEAD_TPL = { 'בית חולים': 'בית חולים / מרכז רפואי', 'מכללה / אוניברסיטה': 'אוניברסיטה / מכללה', 'מתחם משרדים': 'בניין משרדים', 'קניון': 'קניון / מרכז מסחרי' };
+var LEAD_TPL = {}; // סוג הליד = סוג הנוסח
 function myName(ask) {
   var n = localStorage.getItem('go2go_name') || '';
   if (!n && ask) { n = (prompt('מה השם שלך? (כדי שיראו מי טיפל)', '') || '').trim(); if (n) localStorage.setItem('go2go_name', n); }
@@ -711,7 +711,7 @@ function myName(ask) {
 }
 function leadFilter(f) { leadF = f; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
 function leadSearch(v) { leadQs = v; drawLeads(data, true); }
-var LEAD_WHO = { 'בית חולים': 'מנהל התפעול או הרכש', 'מכללה / אוניברסיטה': 'אגף נכסים או דיקנאט הסטודנטים', 'מתחם משרדים': 'חברת הניהול של הבניין', 'קניון': 'מנהל הקניון או מנהל השיווק' };
+var LEAD_WHO = { 'בית חולים / מרכז רפואי': 'מנהל התפעול או הרכש', 'אוניברסיטה / מכללה': 'אגף נכסים או דיקנאט הסטודנטים', 'בניין משרדים': 'חברת הניהול של הבניין', 'קניון / מרכז מסחרי': 'מנהל הקניון או מנהל השיווק', 'חברה': 'מנהל רווחה, משאבי אנוש או אדמיניסטרציה', 'בריכה / קאנטרי': 'מנהל המקום', 'חדר כושר / מרכז ספורט': 'בעל המקום או המנהל' };
 var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'פגישה'];
 function ymd(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
 function dueTxt(x) {
@@ -736,7 +736,7 @@ function drawLeads(d, keepFocus) {
   list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
   var cards = list.map(function (x) {
     var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
-    return '<div class="card lcard"><div class="row"><div class="name">' + esc(x.name) + '</div>' + st + '</div>' +
+    return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? '🆕 ' : '') + esc(x.name) + '</div>' + st + '</div>' +
       '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + '</div>' +
       dueTxt(x) +
       '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>' +
@@ -757,7 +757,7 @@ function leadPick(id) {
   var x = leadById(id); if (!x) return;
   curLead = id;
   $('l-place').value = x.name; $('l-email').value = x.email || ''; $('l-phone').value = '';
-  var t = LEAD_TPL[x.type];
+  var t = LEAD_TPL[x.type] || x.type;
   if (t && [].some.call($('l-type').options, function (o) { return o.value === t; })) $('l-type').value = t;
   $('l-cur').textContent = 'ליד: ' + x.name + ' · ' + x.city + '. כתוב את שם האיש שדיברת איתו, ואם יש – את הנייד שלו לוואטסאפ.';
   preview();
