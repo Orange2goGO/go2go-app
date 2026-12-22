@@ -146,7 +146,7 @@ function draw(d) {
       '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
       (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
       (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
-      (x.state === 'לא מחובר' ? '<div class="state" style="color:#b45309">לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+      (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
       (editing === x.name ? editBox(x, i) : '') +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
