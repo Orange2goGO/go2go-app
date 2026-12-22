@@ -154,7 +154,7 @@ function refillLine(x) {
   return '<div class="refill">📦 מילוי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') +
     ' · ' + esc(String(x.refill.at).split(' ')[1] || '') + ' · נוספו ' + esc(x.refill.added) + ' כוסות' +
     (x.refill.who ? ' · ' + esc(x.refill.who) :
-      ' · <b>מי מילא?</b> <button class="me" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">זה אני</button>') + '</div>';
+      ' · לא סומן מי מילא') + '</div>';
 }
 function claimRefill(b) {
   var who = prompt('השם שלך:', localStorage.getItem('go2go_name') || '');
@@ -226,8 +226,8 @@ function draw(d) {
       (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
       refillLine(x) +
       cleanLine(x, d.cleanDays || 7) +
-      contactsLine(x) +
-      '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 צילום מהמכונה</button>' +
+      '<button class="more" onclick="openM(\'' + esc(x.name) + '\')">' + (opened === x.name ? '▲ סגירה' : '▼ פעולות' + (x.contacts && x.contacts.length ? ' ואנשי קשר' : '')) + '</button>' +
+      (opened === x.name ? actions(x) : '') +
       (editing === x.name ? editBox(x, i) : '') +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
@@ -268,8 +268,18 @@ function cleanLine(x, max) {
   var dd = x.cleanDays, late = dd == null || dd >= max;
   var txt = dd == null ? 'עוד לא נרשם ניקוי יסודי'
     : 'ניקוי יסודי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
-  return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>' +
-    '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
+  return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>';
+}
+// פעולות במכונה: מופיעות רק אחרי לחיצה על "פעולות"
+var opened = '';
+function openM(name) { opened = opened === name ? '' : name; draw(data); }
+function actions(x) {
+  var a = '<div class="acts">';
+  if (x.refill && !x.refill.who) a += '<button class="btn me2" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">📦 אני מילאתי את המכונה</button>';
+  a += '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
+  a += '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 צילום מהמכונה</button>';
+  a += contactsLine(x);
+  return a + '</div>';
 }
 function doClean(b) {
   var who = localStorage.getItem('go2go_name') || '';
