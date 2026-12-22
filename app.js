@@ -251,7 +251,7 @@ function drawM() {
     '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div></div>' +
     // מצב עבודה
     '<div class="rows">' +
-    '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' +
+    (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
     '<div class="r"><span>📦 מילוי אחרון</span><b>' + rfTxt + '</b></div></div>' +
     // תקלות
     (faults.length ? sec('⚠️ תקלות פתוחות', faults.map(function (f) {

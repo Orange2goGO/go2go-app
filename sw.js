@@ -1,6 +1,6 @@
 // go2go service worker: התראות + עבודה מהירה
 const API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
-const SHELL = 'go2go-shell-v21';
+const SHELL = 'go2go-shell-v22';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
