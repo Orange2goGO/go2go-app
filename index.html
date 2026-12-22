@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="go2go">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>go2go</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2937;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#f97316;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0}
+header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:bold}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+h2{font-size:18px;margin:20px 0 8px}
+.sub{color:#6b7280;font-size:14px}
+.card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-right:6px solid #9ca3af}
+.ok{border-right-color:#16a34a}.bad{border-right-color:#dc2626}.off{border-right-color:#f59e0b}
+.name{font-size:18px;font-weight:bold}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cups{font-size:19px;font-weight:bold;margin-top:6px}
+.low{color:#dc2626}
+.sold{font-size:15px;color:#1e3a8a;margin-top:3px}
+.buy{font-size:15px;color:#c2410c;margin-top:3px;font-weight:bold}
+.state{font-size:15px;margin-top:2px}
+.small{color:#6b7280;font-size:13px;margin-top:4px}
+.warn{background:#fef3c7;color:#92400e;border-radius:10px;padding:10px;margin:10px 0;font-size:15px}
+.buybox{background:#ffedd5;border-radius:12px;padding:12px 14px;margin-top:8px;font-size:18px;color:#7c2d12}
+button{font-family:inherit;cursor:pointer}
+.btn{border:0;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:bold;color:#fff;background:#16a34a;width:100%;margin-top:10px}
+.btn.grey{background:#e5e7eb;color:#374151}
+.btn.blue{background:#1e3a64}
+.rb{border:0;border-radius:8px;padding:7px 10px;font-size:14px;background:#eef2ff;color:#3730a3;font-weight:bold;white-space:nowrap}
+.none{color:#16a34a;font-size:16px}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -1px 6px rgba(0,0,0,.12);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:#fff;color:#6b7280;border:0;border-top:3px solid transparent;padding:10px 0 12px;font-size:14px;line-height:1.5}
+nav button span{display:block;font-size:22px}
+nav button.on{color:#ea580c;border-top-color:#ea580c}
+#t-att{text-align:center}
+.acard{background:#fff;border-radius:14px;padding:16px;margin:0 auto 22px;max-width:380px;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:20px;line-height:1.8}
+.big{display:block;width:100%;max-width:380px;margin:0 auto 16px;padding:26px;font-size:28px;font-weight:bold;color:#fff;border:0;border-radius:14px}
+#in{background:#16a34a}#out{background:#dc2626}
+button:disabled{opacity:.5}
+.msg{font-size:18px;font-weight:bold;min-height:26px;margin-top:10px}
+.sum{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:17px;line-height:1.9}
+.sum .tot{border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;font-weight:bold;font-size:18px}
+.alert{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:pre-line}
+.alert b{display:block;margin-bottom:2px}
+#login{max-width:360px;margin:40px auto;text-align:center}
+#login img{width:110px;border-radius:24px}
+#login input{width:100%;font-size:26px;text-align:center;padding:14px;border:2px solid #e5e7eb;border-radius:12px;margin-top:20px;letter-spacing:6px}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;z-index:9;display:none}
+</style>
+</head>
+<body>
+<div id="login" style="display:none">
+  <img src="icon-512.png" alt="">
+  <h2>ברוכים הבאים ל־go2go</h2>
+  <div class="sub">הקלד את קוד הכניסה שקיבלת</div>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+  <button class="btn" onclick="doLogin()">כניסה</button>
+  <div class="msg" id="lmsg" style="color:#dc2626"></div>
+</div>
+
+<div id="app" style="display:none">
+<header><h1 id="title">go2go</h1><button id="refresh" onclick="refresh()">רענון</button></header>
+<main>
+  <div id="pushbar"></div>
+
+  <section id="t-att" class="tab">
+    <h2 style="font-size:24px">שעון נוכחות</h2>
+    <div id="adate" class="sub" style="margin-bottom:18px">טוען...</div>
+    <div class="acard">התחלה: <b id="s">-</b><br>סיום: <b id="e">-</b></div>
+    <button class="big" id="in" onclick="go('in')">התחלתי</button>
+    <button class="big" id="out" onclick="go('out')">סיימתי</button>
+    <div class="msg" id="amsg"></div>
+  </section>
+
+  <section id="t-mac" class="tab">
+    <div class="sub" id="last">טוען...</div>
+    <div id="warn"></div>
+    <div id="buy"></div>
+    <h2>מכונות</h2><div id="machines"></div>
+    <h2>תקלות פתוחות</h2><div id="faults"></div>
+  </section>
+
+  <section id="t-sales" class="tab">
+    <h2>מכירות היום</h2>
+    <div id="sales" class="sum">טוען...</div>
+    <div class="small">מתעדכן כל 5 דקות. סיכום יומי נשלח כהתראה בכל ערב בסביבות 23:45.</div>
+  </section>
+
+  <section id="t-alerts" class="tab">
+    <h2>התראות אחרונות</h2>
+    <div id="alerts"></div>
+    <button class="btn grey" onclick="logout()">יציאה / החלפת קוד</button>
+  </section>
+</main>
+<nav>
+  <button id="n-att" onclick="tab('att')"><span>⏱️</span>נוכחות</button>
+  <button id="n-mac" onclick="tab('mac')"><span>🍊</span>מכונות</button>
+  <button id="n-sales" onclick="tab('sales')" style="display:none"><span>💰</span>מכירות</button>
+  <button id="n-alerts" onclick="tab('alerts')"><span>🔔</span>התראות</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

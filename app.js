@@ -1,0 +1,205 @@
+// go2go – האפליקציה בטלפון. הנתונים מגיעים מהסקריפט של גוגל.
+var API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
+var FULL = 5, WASTE = 1.2; // ארגזים למכונה מלאה, ותוספת בלאי לסך הכול
+var code = localStorage.getItem('go2go_code') || '';
+var role = localStorage.getItem('go2go_role') || '';
+var cur = '', data = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+function toast(t) { var x = $('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { x.style.display = 'none'; }, 4000); }
+function api(params) {
+  params.code = code;
+  var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  return fetch(API + '?' + qs).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.badCode) { logout(); throw new Error('קוד שגוי'); }
+    if (j.error) throw new Error(j.error);
+    return j;
+  });
+}
+function cfg(key, val) {
+  if (!('caches' in window)) return Promise.resolve();
+  return caches.open('go2go-cfg').then(function (c) { return c.put('/cfg/' + key, new Response(String(val))); });
+}
+
+// ---------- כניסה ----------
+function doLogin() {
+  var c = $('code').value.trim();
+  if (!c) return;
+  $('lmsg').textContent = 'בודק...';
+  fetch(API + '?api=login&code=' + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.role) { $('lmsg').textContent = 'הקוד לא נכון. נסה שוב.'; return; }
+    code = c; role = j.role;
+    localStorage.setItem('go2go_code', code); localStorage.setItem('go2go_role', role);
+    cfg('code', code);
+    start();
+  }).catch(function () { $('lmsg').textContent = 'אין חיבור לאינטרנט. נסה שוב.'; });
+}
+function logout() {
+  localStorage.removeItem('go2go_code'); localStorage.removeItem('go2go_role');
+  code = ''; role = '';
+  $('app').style.display = 'none'; $('login').style.display = 'block';
+}
+
+// ---------- לשוניות ----------
+function tab(t) {
+  ['att', 'mac', 'sales', 'alerts'].forEach(function (x) {
+    $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
+    $('n-' + x).className = x === t ? 'on' : '';
+  });
+  cur = t;
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', sales: 'מכירות', alerts: 'התראות' }[t];
+  localStorage.setItem('go2go_tab', t);
+  window.scrollTo(0, 0);
+  refresh();
+}
+function refresh() {
+  if (cur === 'att') loadStatus(); else loadData();
+}
+
+// ---------- נוכחות ----------
+function show(st) {
+  $('adate').textContent = 'היום ' + st.date;
+  $('s').textContent = st.start || '-'; $('e').textContent = st.end || '-';
+}
+function busy(b) { $('in').disabled = b; $('out').disabled = b; }
+function say(t, bad) { var m = $('amsg'); m.textContent = t; m.style.color = bad ? '#dc2626' : '#1f2937'; }
+function loadStatus() { api({ api: 'status' }).then(show).catch(function (e) { say(e.message, true); }); }
+function go(k) {
+  busy(true);
+  if (!navigator.geolocation) { busy(false); say('הטלפון לא תומך במיקום.', true); return; }
+  say('בודק מיקום...');
+  navigator.geolocation.getCurrentPosition(function (p) {
+    say('רושם...');
+    api({ api: 'press', kind: k, lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) })
+      .then(function (r) { busy(false); say(r.msg, r.bad); show(r.status); })
+      .catch(function (e) { busy(false); say('שגיאה: ' + e.message, true); });
+  }, function (e) {
+    busy(false);
+    say(e.code === 1 ? 'צריך לאשר מיקום. פתח את הגדרות הטלפון, אשר מיקום, ונסה שוב.' : 'לא הצלחתי לקבל מיקום. נסה שוב.', true);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+
+// ---------- מכונות, מכירות, התראות ----------
+function cls(st) { return st === 'תקין' ? 'ok' : st === 'תקלה' ? 'bad' : st === 'לא מחובר' ? 'off' : ''; }
+function crates(c) {
+  var m = String(c || '').match(/([0-9]+)[^0-9]+([0-9]+)/);
+  if (!m || !+m[2]) return null;
+  return Math.max(0, (+m[2] - +m[1]) / +m[2] * FULL);
+}
+function money(n) { return Math.round(n).toLocaleString('en-US'); }
+function loadData() {
+  return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
+}
+function draw(d) {
+  data = d;
+  $('last').textContent = d.last ? 'עודכן לאחרונה: ' + d.last : 'עוד אין נתונים';
+  var w = '';
+  if (d.stale) w += '<div class="warn">' + (d.ageMin == null ? 'עוד אין נתונים מהמערכת.' : 'אין עדכון כבר ' + d.ageMin + ' דקות. ייתכן שהנתונים לא עדכניים.') + '</div>';
+  if (d.error) w += '<div class="warn">העדכון האחרון נכשל: ' + esc(d.error) + '</div>';
+  $('warn').innerHTML = w;
+  var total = 0;
+  $('machines').innerHTML = d.machines.map(function (x) {
+    var n = parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = crates(x.cups);
+    if (k != null) total += k;
+    return '<div class="card ' + cls(x.state) + '">' +
+      '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
+      (x.zid ? '<button class="rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט</button>' : '') + '</div>' +
+      '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
+      (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
+      (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
+      (x.state === 'לא מחובר' ? '<div class="state" style="color:#b45309">לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+      '</div>';
+  }).join('') || '<div class="sub">אין מכונות ברשימה.</div>';
+  $('buy').innerHTML = d.machines.length ? '<div class="buybox">🍊 סה״כ להביא למכונות: <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
+  $('faults').innerHTML = d.faults.map(function (x) {
+    return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
+      '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
+      '<button class="btn" data-id="' + esc(x.id) + '" data-m="' + esc(x.he || x.machine) + '" onclick="clr(this)">ניקוי תקלה</button></div>';
+  }).join('') || '<div class="none">אין תקלות פתוחות.</div>';
+  if (d.sales) {
+    var c = 0, a = 0;
+    var lines = d.sales.map(function (s) {
+      c += s.cups; a += s.amount;
+      return '<div class="row"><span>' + esc(s.he) + '</span><b>' + s.cups + ' כוסות | ' + money(s.amount) + ' ₪</b></div>';
+    }).join('');
+    $('sales').innerHTML = '<div class="sub">' + esc(d.salesDate) + (d.salesAt ? ' | נכון ל-' + esc(d.salesAt) : '') + '</div>' + lines +
+      '<div class="row tot"><span>סה״כ היום</span><span>' + c + ' כוסות | ' + money(a) + ' ₪</span></div>';
+  }
+  $('alerts').innerHTML = (d.alerts || []).map(function (a) {
+    return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
+  }).join('') || '<div class="sub">עוד אין התראות.</div>';
+  if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
+}
+function clr(b) {
+  if (!confirm('לנקות את התקלה ב' + b.getAttribute('data-m') + '?')) return;
+  b.disabled = true; b.textContent = 'מנקה...';
+  api({ api: 'clear', id: b.getAttribute('data-id') }).then(function (r) { toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); b.disabled = false; b.textContent = 'ניקוי תקלה'; });
+}
+function reboot(id, name) {
+  if (!confirm('לעשות ריבוט למכונה ' + name + '?\nהמכונה תכבה ותדלק מחדש, וזה לוקח כמה דקות.')) return;
+  toast('שולח פקודת ריבוט...');
+  api({ api: 'reboot', m: id }).then(function (r) { toast(r.msg); }).catch(function (e) { toast(e.message); });
+}
+
+// ---------- התראות לטלפון ----------
+function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function standalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function pushBar() {
+  var bar = $('pushbar');
+  if (!('serviceWorker' in navigator)) { bar.innerHTML = ''; return; }
+  if (isIOS() && !standalone()) {
+    bar.innerHTML = '<div class="warn">📲 כדי לקבל התראות באייפון: לוחצים על כפתור השיתוף ⬆️, בוחרים "הוסף למסך הבית", ופותחים את go2go מהאייקון.</div>';
+    return;
+  }
+  if (!('PushManager' in window) || !('Notification' in window)) { bar.innerHTML = ''; return; }
+  if (Notification.permission === 'granted' && localStorage.getItem('go2go_push') === code) { bar.innerHTML = ''; return; }
+  if (Notification.permission === 'denied') {
+    bar.innerHTML = '<div class="warn">ההתראות חסומות. אפשר להפעיל אותן בהגדרות הטלפון, תחת go2go.</div>';
+    return;
+  }
+  bar.innerHTML = '<button class="btn blue" onclick="enablePush()">🔔 הפעלת התראות בטלפון</button>';
+}
+function b64(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); });
+}
+function enablePush() {
+  Notification.requestPermission().then(function (p) {
+    if (p !== 'granted') { pushBar(); return; }
+    return Promise.all([navigator.serviceWorker.ready, api({ api: 'vapid' })]).then(function (r) {
+      return r[0].pushManager.getSubscription().then(function (old) {
+        return old || r[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(r[1].key) });
+      });
+    }).then(function (sub) {
+      return api({ api: 'sub', sub: JSON.stringify(sub) });
+    }).then(function () {
+      localStorage.setItem('go2go_push', code);
+      cfg('code', code);
+      if (data && data.alerts && data.alerts.length) cfg('last', data.alerts[0].id);
+      toast('✅ ההתראות הופעלו');
+      pushBar();
+    });
+  }).catch(function (e) { toast('לא הצלחתי להפעיל התראות: ' + e.message); });
+}
+
+// ---------- הפעלה ----------
+function start() {
+  $('login').style.display = 'none'; $('app').style.display = 'block';
+  $('n-sales').style.display = role === 'admin' ? '' : 'none';
+  var q = new URLSearchParams(location.search).get('tab');
+  var t = q || localStorage.getItem('go2go_tab') || 'mac';
+  if (t === 'sales' && role !== 'admin') t = 'mac';
+  tab(t);
+  if (t === 'att') loadData();
+  pushBar();
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.tab) tab(e.data.tab); });
+}
+setInterval(function () { if (code && document.visibilityState === 'visible' && cur !== 'att') loadData(); }, 60000);
+document.addEventListener('visibilitychange', function () { if (code && document.visibilityState === 'visible') refresh(); });
+$('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+if (code) { cfg('code', code); start(); } else { $('login').style.display = 'block'; }
