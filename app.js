@@ -121,7 +121,72 @@ function editBox(m, i) {
   return '<div class="edit"><div class="small">שם במערכת: ' + esc(m.name) + '</div>' +
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
     '<label>קו</label><select id="e-line">' + opts + '</select>' +
-    '<button class="btn" onclick="saveM(' + i + ')">שמירה</button></div>';
+    '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
+    '<label style="margin-top:14px">אנשי קשר במקום</label>' +
+    (m.contacts || []).map(function (c) {
+      return '<div class="crow">' + esc(c.name) + (c.role ? ' · ' + esc(c.role) : '') + ' · ' + esc(c.phone) +
+        ' <button class="eb" onclick="delContact(\'' + esc(m.name) + '\',\'' + esc(c.row) + '\')">🗑️</button></div>';
+    }).join('') +
+    '<input id="c-name" placeholder="שם"><input id="c-role" placeholder="תפקיד (למשל: מנהל אחזקה)"><input id="c-phone" type="tel" placeholder="טלפון">' +
+    '<button class="btn grey" onclick="addContact(' + i + ')">➕ הוספת איש קשר</button></div>';
+}
+function addContact(i) {
+  var m = data.machines[i];
+  toast('שומר...');
+  api({ api: 'contact', m: m.name, name: $('c-name').value, role: $('c-role').value, phone: $('c-phone').value })
+    .then(function (r) { toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function delContact(name, row) {
+  if (!confirm('למחוק את איש הקשר?')) return;
+  api({ api: 'contact', m: name, del: row }).then(function (r) { toast('נמחק'); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function waNum(p) { p = String(p).replace(/[^0-9]/g, ''); return p.charAt(0) === '0' ? '972' + p.slice(1) : p; }
+function contactsLine(x) {
+  if (!x.contacts || !x.contacts.length) return '';
+  return '<div class="contacts">' + x.contacts.map(function (c) {
+    return '<div class="crow">👤 ' + esc(c.name) + (c.role ? ' · ' + esc(c.role) : '') +
+      ' <a class="cbtn" href="tel:' + esc(c.phone) + '">📞</a><a class="cbtn" href="https://api.whatsapp.com/send?phone=' + waNum(c.phone) + '" target="_blank">💬</a></div>';
+  }).join('') + '</div>';
+}
+function refillLine(x) {
+  if (!x.refill) return '';
+  var dd = x.refill.days;
+  return '<div class="refill">📦 מילוי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') +
+    ' · ' + esc(String(x.refill.at).split(' ')[1] || '') + ' · נוספו ' + esc(x.refill.added) + ' כוסות</div>';
+}
+// ---------- צילום תקלה ----------
+var photoBtn = null;
+function takePhoto(b) {
+  photoBtn = b;
+  var inp = $('photo-in');
+  if (!inp) {
+    inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+    inp.id = 'photo-in'; inp.style.display = 'none'; inp.onchange = sendPhoto; document.body.appendChild(inp);
+  }
+  inp.value = ''; inp.click();
+}
+function sendPhoto() {
+  var f = this.files && this.files[0], b = photoBtn;
+  if (!f || !b) return;
+  var who = localStorage.getItem('go2go_name') || prompt('מה השם שלך?', '') || '';
+  who = who.trim(); if (who) localStorage.setItem('go2go_name', who);
+  var note = prompt('רוצה להוסיף הערה? (אפשר להשאיר ריק)', '') || '';
+  var old = b.textContent; b.disabled = true; b.textContent = 'שולח תמונה...';
+  var img = new Image();
+  img.onload = function () {
+    var s = Math.min(1, 1400 / Math.max(img.width, img.height));
+    var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({
+      api: 'photo', code: code, m: b.getAttribute('data-m'), fault: b.getAttribute('data-f'), who: who, note: note, img: c.toDataURL('image/jpeg', 0.75) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) throw new Error(j.error); toast(j.msg); })
+      .catch(function (e) { toast('שגיאה בשליחת התמונה: ' + e.message); })
+      .then(function () { b.disabled = false; b.textContent = old; });
+  };
+  img.onerror = function () { toast('לא הצלחתי לקרוא את התמונה'); b.disabled = false; b.textContent = old; };
+  img.src = URL.createObjectURL(f);
 }
 
 function draw(d) {
@@ -148,16 +213,30 @@ function draw(d) {
       (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
       (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
       (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+      refillLine(x) +
       cleanLine(x, d.cleanDays || 7) +
+      contactsLine(x) +
+      '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 צילום מהמכונה</button>' +
       (editing === x.name ? editBox(x, i) : '') +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
   var ln = myLine() && myLine() !== '-' ? ' ל' + myLine() : '';
-  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + esc(ln) + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
+  // סיכום ארגזים לכל קו (כשמוצגות כל המכונות)
+  var per = {};
+  if (!myLine()) d.machines.forEach(function (x) {
+    if (x.state === 'לא מחובר') return;
+    var k2 = crates(x.cups); if (k2 == null) return;
+    var key = x.line || 'בלי קו'; per[key] = (per[key] || 0) + k2;
+  });
+  var perTxt = Object.keys(per).length > 1 ? '<div class="perline">' + Object.keys(per).map(function (l) {
+    return '<span>' + esc(l) + ': <b>' + Math.ceil(per[l] * WASTE) + '</b></span>';
+  }).join('') + '</div>' : '';
+  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + esc(ln) + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b>' + perTxt + '</div>' : '';
   $('faults').innerHTML = d.faults.filter(inLine).map(function (x) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
       '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
-      '<button class="btn" data-id="' + esc(x.id) + '" data-m="' + esc(x.he || x.machine) + '" onclick="clr(this)">ניקוי תקלה</button></div>';
+      '<button class="btn" data-id="' + esc(x.id) + '" data-m="' + esc(x.he || x.machine) + '" onclick="clr(this)">ניקוי תקלה</button>' +
+      '<button class="btn pb" data-m="' + esc(x.machine) + '" data-he="' + esc(x.he || x.machine) + '" data-f="' + esc(x.text) + '" onclick="takePhoto(this)">📸 צילום התקלה</button></div>';
   }).join('') || '<div class="none">אין תקלות פתוחות.</div>';
   if (d.sales) {
     var c = 0, a = 0;
