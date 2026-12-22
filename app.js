@@ -85,9 +85,11 @@ function go(k) {
 function cls(st) { return st === 'תקין' ? 'ok' : st === 'תקלה' ? 'bad' : st === 'לא מחובר' ? 'off' : ''; }
 function crates(c) {
   var m = String(c || '').match(/([0-9]+)[^0-9]+([0-9]+)/);
-  if (!m || !+m[2]) return null;
+  if (!m || !+m[2] || +m[1] > +m[2]) return null; // מלאי מעל הקיבולת = לא תקין, לא סופרים
   return Math.max(0, (+m[2] - +m[1]) / +m[2] * FULL);
 }
+function badStock(c) { var m = String(c || '').match(/([0-9]+)[^0-9]+([0-9]+)/); return !!(m && +m[2] && +m[1] > +m[2]); }
+function pendLine(x) { return x.rebootPending == null ? '' : '<div class="state" style="color:#b45309;font-weight:bold">⏳ ריבוט ממתין (נשלח לפני ' + x.rebootPending + ' דק׳) – יתבצע כשהתוכנה הסינית פתוחה במכונה</div>'; }
 function money(n) { return Math.round(n).toLocaleString('en-US'); }
 function loadData() {
   return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
@@ -172,7 +174,8 @@ function wazeUrl(x) { return 'https://waze.com/ul?q=' + encodeURIComponent(x.add
 function infoLines(x, d) {
   var off = x.state === 'לא מחובר';
   var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
-  return '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
+  var bad = !off && badStock(x.cups);
+  return '<div class="cups' + (low || bad ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (bad ? ' · ⚠️ מלאי לא תקין – לעדכן במכונה' : low ? ' · מעט כוסות!' : '') + '</div>' + pendLine(x) +
     (off ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
     refillLine(x) + cleanLine(x, d.cleanDays || 7);
 }
@@ -212,6 +215,7 @@ function drawM() {
     '<div class="tiles">' +
     '<div class="tile"><b>' + (isNaN(n) ? '?' : n) + '</b><span>כוסות מתוך 75</span></div>' +
     '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div></div>' +
+    (!off && badStock(x.cups) ? '<div class="state" style="color:#dc2626;font-weight:bold;text-align:center">⚠️ מלאי לא תקין: כתוב ' + n + ', המכונה מחזיקה 75. לעדכן את המלאי במכונה.</div>' : '') + pendLine(x) +
     // מצב עבודה
     '<div class="rows">' +
     (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
@@ -232,7 +236,7 @@ function drawM() {
       : '<div class="none">' + (role === 'admin' ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     // אנשי קשר
     sec('👤 אנשי קשר', contactsLine(x) || '<div class="none">אין עדיין.</div>') +
-    (x.zid ? sec('🔄 המכונה תקועה?', (x.rebootLock
+    (x.zid ? sec('🔄 המכונה תקועה?', '<div class="small" style="text-align:center">ריבוט עובד רק כשהמכונה מחוברת והתוכנה הסינית פתוחה על המסך. לוקח כדקה.</div>' + (x.rebootLock
       ? '<button class="btn rb" disabled>🔄 ריבוט נעול עוד ' + x.rebootLock + ' דקות</button>' +
         '<div class="small" style="text-align:center">הרגע נעשה ריבוט. מחכים שהמכונה תעלה.</div>'
       : '<button class="btn rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + he + '\')">🔄 ריבוט למכונה</button>' +
@@ -316,7 +320,7 @@ function clr(b) {
     .catch(function (e) { toast('שגיאה: ' + e.message); b.disabled = false; b.textContent = 'ניקוי תקלה'; });
 }
 function reboot(id, name) {
-  if (!confirm('לעשות ריבוט למכונה ' + name + '?\nהמכונה תכבה ותדלק מחדש, וזה לוקח כמה דקות.')) return;
+  if (!confirm('לעשות ריבוט למכונה ' + name + '?\nהריבוט לוקח כדקה, ומתבצע רק כשהתוכנה הסינית פתוחה במכונה.')) return;
   toast('שולח פקודת ריבוט...');
   api({ api: 'reboot', m: id }).then(function (r) { toast(r.msg); }).catch(function (e) { toast(e.message); });
 }
