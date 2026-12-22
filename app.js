@@ -4,6 +4,7 @@ var FULL = 5, WASTE = 1.2; // ארגזים למכונה מלאה, ותוספת �
 var code = localStorage.getItem('go2go_code') || '';
 var role = localStorage.getItem('go2go_role') || '';
 var cur = '', data = null;
+var pendingTake = new URLSearchParams(location.search).get('take'); // מדבקת סריקה: ?take=מזהה
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
@@ -43,12 +44,12 @@ function logout() {
 
 // ---------- לשוניות ----------
 function tab(t) {
-  ['att', 'mac', 'sales', 'lead', 'alerts'].forEach(function (x) {
+  ['att', 'mac', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
     $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
     $('n-' + x).className = x === t ? 'on' : '';
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', sales: 'מכירות', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'מכירות', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
@@ -298,6 +299,7 @@ function draw(d) {
   $('alerts').innerHTML = (d.alerts || []).map(function (a) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
+  drawInv(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
 // ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
@@ -378,7 +380,7 @@ function start() {
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   $('n-lead').style.display = role === 'admin' ? '' : 'none';
   var q = new URLSearchParams(location.search).get('tab');
-  var t = q || localStorage.getItem('go2go_tab') || 'mac';
+  var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
   tab(t);
   if (t === 'att') loadData();
@@ -456,4 +458,124 @@ function sendWa() {
   q.api = 'leadlog';
   api(q).catch(function () {});
   window.location.href = url;
+}
+
+// ---------- מלאי ----------
+// מחסן, אצל העובד וסה"כ. לקיחה מהמחסן: חלקי ניקוי עוברים לעובד, תפוזים וכוסות יוצאים לשימוש.
+function apiPost(params) {
+  params.code = code;
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(params) })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      if (j.badCode) { logout(); throw new Error('קוד שגוי'); }
+      if (j.error) throw new Error(j.error);
+      return j;
+    });
+}
+function num(n) { return Math.round((+n || 0) * 10) / 10; }
+function invItem(id) { return ((data && data.inv && data.inv.items) || []).filter(function (x) { return x.id === id; })[0]; }
+function drawInv(d) {
+  var box = $('inv'); if (!box) return;
+  var v = d.inv;
+  if (!v || v.error) { box.innerHTML = '<div class="warn">המלאי לא נטען' + (v && v.error ? ': ' + esc(v.error) : '') + '</div>'; return; }
+  var c = v.cleans;
+  var h = '<div class="hero"><div class="sect" style="margin:0">🧽 ניקויים יסודיים שהעובד יכול לעשות</div>' +
+    '<div class="bignum">' + (c == null ? '—' : c === -1 ? '∞' : c) + '</div>' +
+    (c == null ? '<div class="small">עוד לא הוגדר כמה צריך מכל חלק לניקוי אחד.</div>'
+      : v.missing.length ? '<div class="small red">חסר אצל העובד: ' + v.missing.map(esc).join(', ') + '</div>' : '<div class="small">לפי החלק שהכי חסר אצל העובד.</div>') + '</div>';
+  v.groups.forEach(function (g) {
+    var items = v.items.filter(function (x) { return x.group === g; });
+    h += '<div class="sec"><div class="sect">' + esc(g) + '</div>' + (items.map(function (x) {
+      var tot = num(x.wh + x.wk), low = x.low != null && tot <= x.low, part = g === 'חלקי דיפ קלין';
+      return '<div class="inv' + (low ? ' low' : '') + '">' +
+        '<div class="invtop">' + (x.img ? '<img src="' + x.img + '" alt="">' : '<span class="noimg">📦</span>') +
+        '<div><b>' + esc(x.name) + '</b>' + (part && x.per ? '<div class="small">לניקוי אחד: ' + num(x.per) + (x.reuse ? ' · רב-פעמי' : '') + '</div>' : '') +
+        (low ? '<div class="small red">עומד להיגמר!</div>' : '') + '</div>' +
+        (role === 'admin' ? '<button class="ib" onclick="invEditBox(\'' + esc(x.id) + '\')">✏️</button>' : '') + '</div>' +
+        '<div class="invnums"><div><b>' + num(x.wh) + '</b><span>מחסן</span></div>' +
+        (part ? '<div><b>' + num(x.wk) + '</b><span>אצל העובד</span></div>' : '') +
+        '<div><b>' + tot + '</b><span>סה״כ ' + esc(x.unit) + '</span></div></div>' +
+        '<div class="invbtns"><button onclick="invQty(\'' + esc(x.id) + '\',\'take\')">לקחתי מהמחסן</button>' +
+        (part ? '<button onclick="invQty(\'' + esc(x.id) + '\',\'back\')">החזרתי</button><button onclick="invQty(\'' + esc(x.id) + '\',\'broke\')">נשבר</button>' : '') +
+        (role === 'admin' ? '<button class="add" onclick="invQty(\'' + esc(x.id) + '\',\'add\')">+ למחסן</button>' : '') + '</div></div>';
+    }).join('') || '<div class="none">אין פריטים.</div>') + '</div>';
+  });
+  if (role === 'admin') h += '<button class="btn" onclick="invEditBox(\'\')">+ פריט חדש</button>';
+  box.innerHTML = h;
+  if (pendingTake) { var id = pendingTake; pendingTake = null; if (invItem(id)) invQty(id, 'take'); else toast('המדבקה לא מחוברת לפריט קיים'); }
+}
+var INV_ACT = { take: 'לקחתי מהמחסן', back: 'החזרתי למחסן', broke: 'נשבר / נזרק', add: 'הוספה למחסן' };
+function overlay(html) {
+  var o = $('ovl');
+  if (!o) { o = document.createElement('div'); o.id = 'ovl'; document.body.appendChild(o); }
+  o.innerHTML = '<div class="ovbox">' + html + '</div>'; o.style.display = html ? 'flex' : 'none';
+}
+function invQty(id, act) {
+  var x = invItem(id); if (!x) return;
+  var nm = localStorage.getItem('go2go_name') || '';
+  overlay('<div class="ovt">' + esc(INV_ACT[act]) + '</div><div class="ovn">' + esc(x.name) + '</div>' +
+    '<div class="qty"><button onclick="qAdd(-1)">−</button><input id="q-n" type="number" inputmode="decimal" value="1"><button onclick="qAdd(1)">+</button></div>' +
+    '<div class="small" style="text-align:center">' + esc(x.unit) + ' · במחסן ' + num(x.wh) + (x.group === 'חלקי דיפ קלין' ? ' · אצל העובד ' + num(x.wk) : '') + '</div>' +
+    (nm ? '' : '<input id="q-who" placeholder="השם שלך" style="margin-top:10px">') +
+    '<button class="btn" id="q-ok" onclick="invGo(\'' + esc(id) + '\',\'' + act + '\')">אישור</button>' +
+    '<button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
+}
+function qAdd(k) { var i = $('q-n'); i.value = Math.max(0, num(+i.value + k)); }
+function invGo(id, act) {
+  var n = num($('q-n').value); if (!(n > 0)) { toast('צריך כמות'); return; }
+  var w = $('q-who'), who = w ? w.value.trim() : localStorage.getItem('go2go_name');
+  if (w && !who) { toast('צריך לכתוב שם'); return; }
+  if (w) localStorage.setItem('go2go_name', who);
+  $('q-ok').disabled = true; $('q-ok').textContent = 'שומר...';
+  api({ api: 'inv', id: id, act: act, n: n, who: who }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); $('q-ok').disabled = false; $('q-ok').textContent = 'אישור'; });
+}
+var invImg = '';
+function invEditBox(id) {
+  var x = invItem(id) || { id: '', name: '', group: 'חלקי דיפ קלין', unit: 'יחידות', per: 1, reuse: false, low: null, img: '', wh: 0, wk: 0 };
+  invImg = '';
+  var link = location.origin + location.pathname + '?take=' + encodeURIComponent(x.id);
+  overlay('<div class="ovt">' + (x.id ? 'עריכת פריט' : 'פריט חדש') + '</div><div class="edit" style="margin:0">' +
+    '<label>שם</label><input id="v-name" value="' + esc(x.name) + '" placeholder="למשל: ספוג">' +
+    '<label>קבוצה</label><select id="v-group">' + data.inv.groups.map(function (g) { return '<option' + (g === x.group ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select>' +
+    '<label>יחידה</label><input id="v-unit" value="' + esc(x.unit) + '">' +
+    '<label>כמה צריך לניקוי יסודי אחד (רק לחלקי ניקוי)</label><input id="v-per" type="number" inputmode="decimal" value="' + num(x.per) + '">' +
+    '<label class="lnck"><input type="checkbox" id="v-reuse"' + (x.reuse ? ' checked' : '') + '> רב-פעמי (לא יורד בניקוי)</label>' +
+    '<label>להתריע כשהסה״כ יורד ל־ (ריק = בלי התראה)</label><input id="v-low" type="number" inputmode="decimal" value="' + (x.low == null ? '' : num(x.low)) + '">' +
+    '<label>תמונה</label>' + (x.img ? '<img src="' + x.img + '" class="vimg">' : '') + '<input id="v-img" type="file" accept="image/*" onchange="invPic(this)">' +
+    '<button class="btn" id="v-ok" onclick="invSaveItem(\'' + esc(x.id) + '\')">שמירה</button>' +
+    (x.id ? '<label style="margin-top:16px">תיקון ספירה</label><div class="row2"><input id="v-wh" type="number" inputmode="decimal" value="' + num(x.wh) + '" placeholder="מחסן">' +
+      '<input id="v-wk" type="number" inputmode="decimal" value="' + num(x.wk) + '" placeholder="אצל העובד"></div><div class="small">מימין מחסן, משמאל אצל העובד</div>' +
+      '<button class="btn grey" onclick="invSet(\'' + esc(x.id) + '\')">שמירת ספירה</button>' +
+      '<label style="margin-top:16px">קישור למדבקת סריקה</label><input readonly value="' + esc(link) + '" onclick="this.select()">' +
+      '<div class="small">כותבים את הקישור על מדבקת NFC. מצמידים טלפון ומגיעים ישר למסך הלקיחה.</div>' +
+      '<button class="btn grey" onclick="invDel(\'' + esc(x.id) + '\')">🗑️ מחיקת פריט</button>' : '') +
+    '</div><button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
+}
+function invPic(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var img = new Image();
+  img.onload = function () {
+    var s = Math.min(1, 240 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    invImg = c.toDataURL('image/jpeg', 0.7); URL.revokeObjectURL(img.src); toast('✅ התמונה מוכנה. לוחצים שמירה.');
+  };
+  img.onerror = function () { toast('לא הצלחתי לקרוא את התמונה'); };
+  img.src = URL.createObjectURL(f);
+}
+function invSaveItem(id) {
+  var q = { api: 'invedit', id: id, name: $('v-name').value, group: $('v-group').value, unit: $('v-unit').value,
+    per: $('v-per').value, reuse: $('v-reuse').checked ? 'כן' : 'לא', low: $('v-low').value };
+  if (invImg) q.img = invImg;
+  $('v-ok').disabled = true; $('v-ok').textContent = 'שומר...';
+  apiPost(q).then(function (r) { overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); $('v-ok').disabled = false; $('v-ok').textContent = 'שמירה'; });
+}
+function invSet(id) {
+  api({ api: 'inv', id: id, act: 'set', wh: $('v-wh').value, wk: $('v-wk').value }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function invDel(id) {
+  if (!confirm('למחוק את הפריט?')) return;
+  api({ api: 'invdel', id: id }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
 }
