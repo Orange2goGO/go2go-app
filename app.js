@@ -94,7 +94,8 @@ function loadData() {
 // ---------- קווים ----------
 function myLine() { return localStorage.getItem('go2go_line') || ''; }
 function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(data); }
-function inLine(x) { var l = myLine(); return !l || (l === '-' ? !x.line : x.line === l); }
+function linesOf(x) { return String(x.line || '').split(',').map(function (s) { return s.trim(); }).filter(String); }
+function inLine(x) { var l = myLine(); return !l || (l === '-' ? !x.line : linesOf(x).indexOf(l) >= 0); }
 function chips(d) {
   var lines = d.lines || [], l = myLine();
   if (l && l !== '-' && lines.indexOf(l) < 0) { l = ''; localStorage.removeItem('go2go_line'); }
@@ -109,18 +110,19 @@ var editing = '';
 function editM(name) { editing = editing === name ? '' : name; draw(data); }
 function saveM(i) {
   var m = data.machines[i];
-  var he = $('e-he').value, line = $('e-line').value, addr = $('e-addr').value, notes = $('e-notes').value;
+  var he = $('e-he').value, line = [].slice.call(document.querySelectorAll('.e-ln:checked')).map(function (c) { return c.value; }).join(','), addr = $('e-addr').value, notes = $('e-notes').value;
   toast('שומר...');
   api({ api: 'setm', m: m.name, he: he, line: line, addr: addr, notes: notes }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function editBox(m, i) {
-  var opts = ['<option value="">בלי קו</option>'].concat((data.lines || []).map(function (l) {
-    return '<option' + (l === m.line ? ' selected' : '') + '>' + esc(l) + '</option>';
-  })).join('');
+  var mine = linesOf(m);
+  var opts = (data.lines || []).map(function (l) {
+    return '<label class="lnck"><input type="checkbox" class="e-ln" value="' + esc(l) + '"' + (mine.indexOf(l) >= 0 ? ' checked' : '') + '> ' + esc(l) + '</label>';
+  }).join('');
   return '<div class="edit"><div class="small">שם במערכת: ' + esc(m.name) + '</div>' +
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
-    '<label>קו</label><select id="e-line">' + opts + '</select>' +
+    '<label>קווים (אפשר לסמן כמה)</label>' + opts +
     '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
     '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: זבל זורקים בפח הירוק ליד החניה. מפתח אצל השומר.">' + esc(m.notes || '') + '</textarea>' +
     '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
@@ -293,7 +295,7 @@ function draw(d) {
     return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
       '<a class="wz" href="' + wazeUrl(x) + '" target="_blank" onclick="event.stopPropagation()">🚗 וויז</a></div>' +
-      (x.line && !myLine() ? '<span class="line">' + esc(x.line) + '</span>' : '') +
+      (x.line && !myLine() ? '<span class="line">' + esc(linesOf(x).join(' · ')) + '</span>' : '') +
       infoLines(x, d) +
       (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
       '<div class="go">לפרטים ופעולות ›</div>' +
@@ -305,7 +307,7 @@ function draw(d) {
   if (!myLine()) d.machines.forEach(function (x) {
     if (x.state === 'לא מחובר') return;
     var k2 = crates(x.cups); if (k2 == null) return;
-    var key = x.line || 'בלי קו'; per[key] = (per[key] || 0) + k2;
+    (linesOf(x).length ? linesOf(x) : ['בלי קו']).forEach(function (key) { per[key] = (per[key] || 0) + k2; });
   });
   var perTxt = Object.keys(per).length > 1 ? '<div class="perline">' + Object.keys(per).map(function (l) {
     return '<span>' + esc(l) + ': <b>' + Math.ceil(per[l] * WASTE) + '</b></span>';
