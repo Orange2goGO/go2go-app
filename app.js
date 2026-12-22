@@ -256,10 +256,12 @@ function loadTpl() {
     $('l-type').innerHTML = tpls.map(function (t) {
       return '<option' + (t.type === last ? ' selected' : '') + '>' + esc(t.type) + '</option>';
     }).join('');
-    $('l-files').textContent = r.files && r.files.length ? '📎 יצורפו למייל: ' + r.files.join(', ') : 'אין קבצים לצירוף בתיקייה.';
+    lfiles = r.files || [];
+    $('l-files').textContent = lfiles.length ? '📎 יצורפו למייל: ' + lfiles.map(function (f) { return f.name || f; }).join(', ') + '. בוואטסאפ יישלחו כקישור.' : 'אין קבצים לצירוף בתיקייה.';
     preview();
   }).catch(function (e) { $('l-prev').textContent = 'שגיאה: ' + e.message; });
 }
+var lfiles = [];
 function curTpl() {
   var v = $('l-type').value;
   return (tpls || []).filter(function (t) { return t.type === v; })[0];
@@ -297,7 +299,12 @@ function sendWa() {
   if (!t) return;
   var d = q.phone.replace(/[^0-9]/g, '');
   if (d.charAt(0) === '0') d = '972' + d.slice(1);
-  var url = 'https://wa.me/' + d + '?text=' + encodeURIComponent(fillT(t.body));
+  var txt = fillT(t.body);
+  (lfiles || []).forEach(function (f) {
+    if (f.url) txt += '\n\n' + (f.video ? '🎬 סרטון קצר של המכונה:' : '📷 תמונה של המכונה:') + '\n' + f.url;
+  });
+  // api.whatsapp.com שומר על האימוג'ים (wa.me הופך אותם לסימני שאלה)
+  var url = 'https://api.whatsapp.com/send?phone=' + d + '&text=' + encodeURIComponent(txt);
   q.api = 'leadlog';
   api(q).catch(function () {});
   window.location.href = url;
