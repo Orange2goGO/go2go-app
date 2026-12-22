@@ -254,10 +254,11 @@ function drawM() {
     (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
     '<div class="r"><span>📦 מילוי אחרון</span><b>' + rfTxt + '</b></div></div>' +
     // תקלות
-    (faults.length ? sec('⚠️ תקלות פתוחות', faults.map(function (f) {
+    sec('⚠️ תקלות במכונה', faults.map(function (f) {
       return '<div class="fault"><div><b>' + esc(f.text) + '</b><div class="small">' + (f.since ? 'מאז ' + esc(f.since) : '') + '</div></div>' +
-        '<button class="sbtn" data-id="' + esc(f.id) + '" data-m="' + he + '" onclick="clr(this)">טופל ✓</button></div>';
-    }).join('')) : '') +
+        '<button class="sbtn" data-id="' + esc(f.id) + '" data-m="' + he + '" onclick="clr(this)">ניקוי תקלה</button></div>';
+    }).join('') || '<div class="okbox">✅ אין תקלות פעילות כרגע</div>') +
+    sec('💳 תקלות בנאייקס', '<div class="okbox grey">עוד לא מחובר. יעבוד אחרי שנכניס את המפתח של נאייקס.</div>') +
     // כפתורי פעולה גדולים
     sec('מה עשית במכונה?', '<div class="grid">' +
       '<button class="act" data-m="' + esc(x.name) + '" data-he="' + he + '" onclick="doClean(this)"><i>🧽</i>עשיתי ניקוי יסודי</button>' +
@@ -268,8 +269,8 @@ function drawM() {
       : '<div class="none">' + (role === 'admin' ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     // אנשי קשר
     sec('👤 אנשי קשר', contactsLine(x) || '<div class="none">אין עדיין.</div>') +
-    '<div class="foot">נאייקס: יחובר בקרוב' +
-    (x.zid ? ' · <button class="link" onclick="reboot(\'' + esc(x.zid) + '\',\'' + he + '\')">🔄 ריבוט למכונה</button>' : '') + '</div>' +
+    (x.zid ? sec('🔄 המכונה תקועה?', '<button class="btn rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + he + '\')">🔄 ריבוט למכונה</button>' +
+      '<div class="small" style="text-align:center">המכונה תכבה ותדלק מחדש. לוקח כמה דקות.</div>') : '') +
     '</div>';
   box.innerHTML = h; box.style.display = 'block';
 }
