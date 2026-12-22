@@ -261,7 +261,6 @@ function drawM() {
     sec('מה עשית במכונה?', '<div class="grid">' +
       '<button class="act" data-m="' + esc(x.name) + '" data-he="' + he + '" onclick="doClean(this)"><i>🧽</i>עשיתי ניקוי יסודי</button>' +
       (rf && !rf.who ? '<button class="act" data-m="' + esc(x.name) + '" onclick="claimRefill(this)"><i>📦</i>אני מילאתי</button>' : '') +
-      '<button class="act" data-m="' + esc(x.name) + '" data-he="' + he + '" data-f="' + esc(fText) + '" onclick="takePhoto(this)"><i>📷</i>שליחת תמונה לשותפים</button>' +
       '</div>') +
     // הערות
     sec('📝 הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
