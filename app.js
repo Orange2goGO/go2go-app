@@ -152,7 +152,18 @@ function refillLine(x) {
   if (!x.refill) return '';
   var dd = x.refill.days;
   return '<div class="refill">📦 מילוי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') +
-    ' · ' + esc(String(x.refill.at).split(' ')[1] || '') + ' · נוספו ' + esc(x.refill.added) + ' כוסות</div>';
+    ' · ' + esc(String(x.refill.at).split(' ')[1] || '') + ' · נוספו ' + esc(x.refill.added) + ' כוסות' +
+    (x.refill.who ? ' · ' + esc(x.refill.who) :
+      ' · <b>מי מילא?</b> <button class="me" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">זה אני</button>') + '</div>';
+}
+function claimRefill(b) {
+  var who = prompt('השם שלך:', localStorage.getItem('go2go_name') || '');
+  if (who == null) return;
+  who = who.trim(); if (!who) { toast('צריך לכתוב שם'); return; }
+  localStorage.setItem('go2go_name', who);
+  b.disabled = true;
+  api({ api: 'refillwho', m: b.getAttribute('data-m'), who: who }).then(function (r) { toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); b.disabled = false; });
 }
 // ---------- צילום תקלה ----------
 var photoBtn = null;
