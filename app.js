@@ -13,7 +13,7 @@ function api(params) {
   var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
   return fetch(API + '?' + qs).then(function (r) { return r.json(); }).then(function (j) {
     if (j.badCode) { logout(); throw new Error('קוד שגוי'); }
-    if (j.error) throw new Error(j.error);
+    if (j.error && !j.machines) throw new Error(j.error); // בנתוני מכונות, error הוא רק אזהרה על עדכון שנכשל
     return j;
   });
 }
