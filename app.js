@@ -136,14 +136,15 @@ function draw(d) {
   var shown = d.machines.map(function (x, i) { return [x, i]; }).filter(function (p) { return inLine(p[0]); });
   $('machines').innerHTML = shown.map(function (p) {
     var x = p[0], i = p[1];
-    var n = parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = crates(x.cups);
+    var off = x.state === 'לא מחובר'; // מכונה לא מחוברת: המלאי שלה לא עדכני, לא מציגים ולא סופרים
+    var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
     if (k != null) total += k;
     return '<div class="card ' + cls(x.state) + '">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div><div>' +
       (role === 'admin' ? '<button class="eb" title="עריכה" onclick="editM(\'' + esc(x.name) + '\')">✏️</button>' : '') +
       (x.zid ? '<button class="rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט</button>' : '') + '</div></div>' +
       (x.line && !myLine() ? '<span class="line">' + esc(x.line) + '</span>' : '') +
-      '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
+      '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
       (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
       (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
       (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
