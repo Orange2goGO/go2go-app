@@ -702,7 +702,7 @@ function cpaBox() {
 // ---------- רשימת לידים לשיחות ----------
 var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '';
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
-var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
+var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
 var LEAD_TPL = { 'בית חולים': 'בית חולים / מרכז רפואי', 'מכללה / אוניברסיטה': 'אוניברסיטה / מכללה', 'מתחם משרדים': 'בניין משרדים', 'קניון': 'קניון / מרכז מסחרי' };
 function myName(ask) {
   var n = localStorage.getItem('go2go_name') || '';
@@ -712,29 +712,41 @@ function myName(ask) {
 function leadFilter(f) { leadF = f; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
 function leadSearch(v) { leadQs = v; drawLeads(data, true); }
 var LEAD_WHO = { 'בית חולים': 'מנהל התפעול או הרכש', 'מכללה / אוניברסיטה': 'אגף נכסים או דיקנאט הסטודנטים', 'מתחם משרדים': 'חברת הניהול של הבניין', 'קניון': 'מנהל הקניון או מנהל השיווק' };
-var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים'];
+var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'פגישה'];
+function ymd(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
+function dueTxt(x) {
+  if (!x.due) return '';
+  var today = ymd(new Date()), d = x.due.slice(0, 10), t = x.due.slice(11);
+  var dd = d === today ? 'היום' : d === ymd(new Date(Date.now() + 864e5)) ? 'מחר' : d.slice(8) + '/' + d.slice(5, 7);
+  var late = d < today;
+  var what = x.status === 'פגישה' ? '🤝 פגישה' : x.status === 'נשלחו פרטים' ? '⏳ מחכים לתשובה – לבדוק' : '📅 לחזור';
+  return '<div class="ldue' + (late ? ' late' : d === today ? ' now' : '') + '">' + what + ' ' + dd + (t ? ' ב-' + t : '') + (late ? ' (באיחור)' : '') + '</div>';
+}
 function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
-  var all = d.leads;
-  var F = [['לטיפול', function (x) { return LEAD_TODO.indexOf(x.status) >= 0; }], ['מעוניין', function (x) { return x.status === 'מעוניין'; }],
-    ['לא רלוונטי', function (x) { return x.status === 'לא רלוונטי'; }], ['הכל', function () { return true; }]];
-  if (!F.some(function (f) { return f[0] === leadF; })) leadF = 'לטיפול';
+  var all = d.leads, today = ymd(new Date());
+  var isDue = function (x) { return x.due && x.due.slice(0, 10) <= today; };
+  var F = [['📅 להיום', isDue], ['לטיפול', function (x) { return LEAD_TODO.indexOf(x.status) >= 0; }], ['פגישות', function (x) { return x.status === 'פגישה'; }],
+    ['מעוניין', function (x) { return x.status === 'מעוניין'; }], ['לא רלוונטי', function (x) { return x.status === 'לא רלוונטי'; }], ['הכל', function () { return true; }]];
+  if (!F.some(function (f) { return f[0] === leadF; })) leadF = all.some(isDue) ? '📅 להיום' : 'לטיפול';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
-  var chipsH = F.map(function (f) { return '<button class="chip' + (f[0] === leadF ? ' on' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + all.filter(f[1]).length + ')</button>'; }).join('');
+  var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 להיום' && n ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
   var q = leadQs.trim();
   var list = all.filter(function (x) { return fn(x) && (!q || (x.name + ' ' + x.city).indexOf(q) >= 0); });
+  list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
   var cards = list.map(function (x) {
     var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
     return '<div class="card lcard"><div class="row"><div class="name">' + esc(x.name) + '</div>' + st + '</div>' +
-      '<div class="small">' + esc(x.city) + '</div>' +
+      '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + '</div>' +
+      dueTxt(x) +
       '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>' +
       (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
       '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">📞 ' + esc(x.phone) + '</a>' +
       '<button class="lb" onclick="leadPick(\'' + x.id + '\')">📨 שליחת פרטים</button></div>' +
-      '<div class="lbtns">' + ['לא ענה', 'לחזור', 'מעוניין', 'לא רלוונטי'].map(function (s) {
-        return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="leadSet(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
+      '<div class="lbtns">' + ['לא ענה', 'לחזור', 'פגישה', 'מעוניין', 'לא רלוונטי'].map(function (s) {
+        return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="' + (s === 'לחזור' || s === 'פגישה' ? 'dueBox' : 'leadSet') + '(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
       }).join('') + '<button class="lb sm" onclick="leadNote(\'' + x.id + '\')">📝</button></div></div>';
-  }).join('') || '<div class="none">אין לידים כאן.</div>';
+  }).join('') || '<div class="none">' + (leadF === '📅 להיום' ? '✅ אין למי לחזור היום.' : 'אין לידים כאן.') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
   box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
     '<input class="lsearch" placeholder="🔍 חיפוש לפי שם או עיר" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
@@ -751,15 +763,33 @@ function leadPick(id) {
   preview();
   $('l-form').scrollIntoView({ behavior: 'smooth' });
 }
-function leadSet(id, st, note) {
+function leadSet(id, st, note, due) {
   var who = myName(true); if (!who) return;
   toast('שומר...');
-  api({ api: 'leadset', id: id, status: st, who: who, note: note || '' }).then(function (r) {
+  api({ api: 'leadset', id: id, status: st, who: who, note: note || '', due: due || '' }).then(function (r) {
     data.leads = r.data.leads; toast(r.msg); drawLeads(data);
   }).catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function leadNote(id) {
   var x = leadById(id); if (!x) return;
-  var n = (prompt('הערה על ' + x.name + ' (למשל: לדבר עם רונית ביום ג׳)', '') || '').trim();
-  if (n) leadSet(id, x.status === 'חדש' ? 'לחזור' : x.status, n);
+  var n = (prompt('הערה על ' + x.name + ' (למשל: לדבר עם רונית)', '') || '').trim();
+  if (n) leadSet(id, x.status === 'חדש' ? 'לחזור' : x.status, n, x.due);
+}
+// מתי לחזור / מתי הפגישה
+function dueBox(id, st) {
+  var x = leadById(id); if (!x) return;
+  var d0 = new Date(), add = function (n) { return ymd(new Date(d0.getTime() + n * 864e5)); };
+  var quick = [['היום', add(0)], ['מחר', add(1)], ['בעוד 3 ימים', add(3)], ['בעוד שבוע', add(7)]];
+  overlay('<div class="ovt">' + (st === 'פגישה' ? '🤝 מתי הפגישה?' : '📅 מתי לחזור?') + '</div><div class="ovn">' + esc(x.name) + '</div>' +
+    '<div class="lbtns">' + quick.map(function (q) { return '<button class="lb" onclick="$(\'d-day\').value=\'' + q[1] + '\'">' + q[0] + '</button>'; }).join('') + '</div>' +
+    '<div class="row2" style="margin-top:10px"><div style="flex:2"><label>תאריך</label><input id="d-day" type="date" value="' + (st === 'פגישה' ? '' : add(1)) + '"></div>' +
+    '<div style="flex:1"><label>שעה (לא חובה)</label><input id="d-time" type="time"></div></div>' +
+    '<label>הערה (לא חובה)</label><input id="d-note" placeholder="' + (st === 'פגישה' ? 'למשל: עם רונית, מנהלת תפעול, בכניסה הראשית' : 'למשל: ביקשו לחזור אחרי החג') + '">' +
+    '<button class="btn" onclick="dueSave(\'' + id + '\',\'' + st + '\')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function dueSave(id, st) {
+  var d = $('d-day').value, t = $('d-time').value;
+  if (!d) { toast('צריך לבחור תאריך'); return; }
+  overlay('');
+  leadSet(id, st, $('d-note').value.trim(), d + (t ? ' ' + t : ''));
 }
