@@ -109,9 +109,9 @@ var editing = '';
 function editM(name) { editing = editing === name ? '' : name; draw(data); }
 function saveM(i) {
   var m = data.machines[i];
-  var he = $('e-he').value, line = $('e-line').value;
+  var he = $('e-he').value, line = $('e-line').value, addr = $('e-addr').value;
   toast('שומר...');
-  api({ api: 'setm', m: m.name, he: he, line: line }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
+  api({ api: 'setm', m: m.name, he: he, line: line, addr: addr }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function editBox(m, i) {
@@ -121,6 +121,7 @@ function editBox(m, i) {
   return '<div class="edit"><div class="small">שם במערכת: ' + esc(m.name) + '</div>' +
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
     '<label>קו</label><select id="e-line">' + opts + '</select>' +
+    '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
     '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
     '<label style="margin-top:14px">אנשי קשר במקום</label>' +
     (m.contacts || []).map(function (c) {
@@ -200,8 +201,58 @@ function sendPhoto() {
   img.src = URL.createObjectURL(f);
 }
 
+// ---------- דף מכונה ----------
+function wazeUrl(x) { return 'https://waze.com/ul?q=' + encodeURIComponent(x.addr || x.he || x.name) + '&navigate=yes'; }
+function infoLines(x, d) {
+  var off = x.state === 'לא מחובר';
+  var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
+  return '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
+    (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
+    (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
+    (off ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+    refillLine(x) + cleanLine(x, d.cleanDays || 7);
+}
+var curM = null; // השם במערכת של המכונה שפתוחה בדף נפרד
+function showM(i) {
+  curM = data.machines[i].name; editing = '';
+  history.pushState({ m: curM }, '');
+  drawM(); window.scrollTo(0, 0);
+}
+function closeM() { if (history.state && history.state.m) history.back(); else { curM = null; drawM(); } }
+window.addEventListener('popstate', function () { curM = null; editing = ''; drawM(); });
+function drawM() {
+  var box = $('mdetail');
+  if (!box) { box = document.createElement('div'); box.id = 'mdetail'; document.body.appendChild(box); }
+  var i = -1;
+  if (curM && data) data.machines.forEach(function (m, j) { if (m.name === curM) i = j; });
+  if (i < 0) { box.style.display = 'none'; curM = null; return; }
+  var x = data.machines[i];
+  var faults = data.faults.filter(function (f) { return f.machine === x.name; });
+  var h = '<div class="mhead"><button class="back" onclick="closeM()">→ חזרה</button><b>' + esc(x.he || x.name) + '</b>' +
+    (role === 'admin' ? '<button class="eb" onclick="editM(\'' + esc(x.name) + '\');drawM()">✏️</button>' : '<span></span>') + '</div>' +
+    '<div class="mbody">' +
+    '<div class="card ' + cls(x.state) + '">' + infoLines(x, data) +
+    (x.addr ? '<div class="small">📍 ' + esc(x.addr) + '</div>' : '') +
+    '<a class="btn wzb" href="' + wazeUrl(x) + '" target="_blank">🚗 ניווט בוויז</a></div>' +
+    (editing === x.name ? editBox(x, i) : '') +
+    '<h3>פעולות</h3>' + actions(x) +
+    '<h3>תקלות פעילות</h3>' +
+    '<div class="sub">מהמערכת הסינית</div>' +
+    (faults.map(function (f) {
+      return '<div class="card bad"><div class="state">' + esc(f.text) + '</div><div class="small">' + (f.since ? 'מאז ' + esc(f.since) : '') + '</div>' +
+        '<button class="btn" data-id="' + esc(f.id) + '" data-m="' + esc(x.he || x.name) + '" onclick="clr(this)">ניקוי תקלה</button>' +
+        '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="' + esc(f.text) + '" onclick="takePhoto(this)">📸 צילום התקלה</button></div>';
+    }).join('') || '<div class="none">אין תקלות פתוחות.</div>') +
+    '<div class="sub" style="margin-top:10px">מנאייקס</div><div class="none">יחובר אחרי שנכניס את המפתח של נאייקס.</div>' +
+    '<h3>אנשי קשר במקום</h3>' + (contactsLine(x) || '<div class="none">' + (role === 'admin' ? 'אין עדיין. מוסיפים דרך העיפרון ✏️ למעלה.' : 'אין עדיין.') + '</div>') +
+    (x.zid ? '<h3>מכונה תקועה?</h3><button class="btn grey" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט למכונה</button>' : '') +
+    '</div>';
+  box.innerHTML = h; box.style.display = 'block';
+}
+
 function draw(d) {
   data = d;
+  if (curM) setTimeout(drawM, 0);
   chips(d);
   $('last').textContent = d.last ? 'עודכן לאחרונה: ' + d.last : 'עוד אין נתונים';
   var w = '';
@@ -215,20 +266,14 @@ function draw(d) {
     var off = x.state === 'לא מחובר'; // מכונה לא מחוברת: המלאי שלה לא עדכני, לא מציגים ולא סופרים
     var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
     if (k != null) total += k;
-    return '<div class="card ' + cls(x.state) + '">' +
-      '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div><div>' +
-      (role === 'admin' ? '<button class="eb" title="עריכה" onclick="editM(\'' + esc(x.name) + '\')">✏️</button>' : '') +
-      (x.zid ? '<button class="rb" onclick="reboot(\'' + esc(x.zid) + '\',\'' + esc(x.he || x.name) + '\')">🔄 ריבוט</button>' : '') + '</div></div>' +
+    var nf = d.faults.filter(function (f) { return f.machine === x.name; }).length;
+    return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
+      '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
+      '<a class="wz" href="' + wazeUrl(x) + '" target="_blank" onclick="event.stopPropagation()">🚗 וויז</a></div>' +
       (x.line && !myLine() ? '<span class="line">' + esc(x.line) + '</span>' : '') +
-      '<div class="cups' + (low ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (low ? ' · מעט כוסות!' : '') + '</div>' +
-      (x.sold != null ? '<div class="sold">🧃 נמכרו היום: ' + x.sold + ' כוסות</div>' : '') +
-      (k != null ? '<div class="buy">חסר במכונה: ' + (Math.round(k * 10) / 10) + ' ארגזים</div>' : '') +
-      (x.state === 'לא מחובר' ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
-      refillLine(x) +
-      cleanLine(x, d.cleanDays || 7) +
-      '<button class="more" onclick="openM(\'' + esc(x.name) + '\')">' + (opened === x.name ? '▲ סגירה' : '▼ פעולות' + (x.contacts && x.contacts.length ? ' ואנשי קשר' : '')) + '</button>' +
-      (opened === x.name ? actions(x) : '') +
-      (editing === x.name ? editBox(x, i) : '') +
+      infoLines(x, d) +
+      (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
+      '<div class="go">לפרטים ופעולות ›</div>' +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
   var ln = myLine() && myLine() !== '-' ? ' ל' + myLine() : '';
@@ -278,7 +323,6 @@ function actions(x) {
   if (x.refill && !x.refill.who) a += '<button class="btn me2" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">📦 אני מילאתי את המכונה</button>';
   a += '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
   a += '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 צילום מהמכונה</button>';
-  a += contactsLine(x);
   return a + '</div>';
 }
 function doClean(b) {
