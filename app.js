@@ -334,6 +334,7 @@ function draw(d) {
 // ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
 function cleanLine(x, max) {
   var dd = x.cleanDays, late = dd == null || dd >= max;
+  if (!late && dd < max - 1) return ''; // ברשימה: מופיע רק כשמתקרב מועד הניקוי
   var txt = dd == null ? 'עוד לא נרשם ניקוי יסודי'
     : 'ניקוי יסודי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
   return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>';
