@@ -317,7 +317,7 @@ function draw(d) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
       '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
       '<button class="btn" data-id="' + esc(x.id) + '" data-m="' + esc(x.he || x.machine) + '" onclick="clr(this)">ניקוי תקלה</button></div>';
-  }).join('') || '<div class="none">אין תקלות פתוחות.</div>';
+  }).join('') || '<div class="okbox">✅ אין תקלות פעילות כרגע</div>';
   if (d.sales) {
     var c = 0, a = 0;
     var lines = d.sales.map(function (s) {
