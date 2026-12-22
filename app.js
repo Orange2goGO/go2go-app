@@ -704,7 +704,7 @@ function cpaBox() {
 }
 
 // ---------- רשימת לידים לשיחות ----------
-var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '';
+var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '', leadPg = 0, LEAD_PAGE = 10;
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
 var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
 var LEAD_TPL = {}; // סוג הליד = סוג הנוסח
@@ -713,8 +713,8 @@ function myName(ask) {
   if (!n && ask) { n = (prompt('מה השם שלך? (כדי שיראו מי טיפל)', '') || '').trim(); if (n) localStorage.setItem('go2go_name', n); }
   return n;
 }
-function leadFilter(f) { leadF = f; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
-function leadSearch(v) { leadQs = v; drawLeads(data, true); }
+function leadFilter(f) { leadF = f; leadPg = 0; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
+function leadSearch(v) { leadQs = v; leadPg = 0; drawLeads(data, true); }
 var LEAD_WHO = { 'בית חולים / מרכז רפואי': 'מנהל התפעול או הרכש', 'אוניברסיטה / מכללה': 'אגף נכסים או דיקנאט הסטודנטים', 'בניין משרדים': 'חברת הניהול של הבניין', 'קניון / מרכז מסחרי': 'מנהל הקניון או מנהל השיווק', 'חברה': 'מנהל רווחה, משאבי אנוש או אדמיניסטרציה', 'בריכה / קאנטרי': 'מנהל המקום', 'חדר כושר / מרכז ספורט': 'בעל המקום או המנהל' };
 var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'פגישה'];
 function ymd(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
@@ -738,7 +738,9 @@ function drawLeads(d, keepFocus) {
   var q = leadQs.trim();
   var list = all.filter(function (x) { return fn(x) && (!q || (x.name + ' ' + x.city).indexOf(q) >= 0); });
   list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
-  var cards = list.map(function (x) {
+  var pages = Math.max(1, Math.ceil(list.length / LEAD_PAGE)); if (leadPg >= pages) leadPg = pages - 1;
+  var pageList = list.slice(leadPg * LEAD_PAGE, leadPg * LEAD_PAGE + LEAD_PAGE);
+  var cards = pageList.map(function (x) {
     var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
     return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? '🆕 ' : '') + esc(x.name) + '</div>' + st + '</div>' +
       '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + '</div>' +
@@ -751,11 +753,13 @@ function drawLeads(d, keepFocus) {
         return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="' + (s === 'לחזור' || s === 'פגישה' ? 'dueBox' : 'leadSet') + '(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
       }).join('') + '<button class="lb sm" onclick="leadNote(\'' + x.id + '\')">📝</button></div></div>';
   }).join('') || '<div class="none">' + (leadF === '📅 להיום' ? '✅ אין למי לחזור היום.' : 'אין לידים כאן.') + '</div>';
+  if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
   box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
     '<input class="lsearch" placeholder="🔍 חיפוש לפי שם או עיר" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
     '<div id="l-list">' + cards + '</div>';
 }
+function leadPage(n) { leadPg += n; drawLeads(data); $('leads').scrollIntoView(); }
 function leadById(id) { return ((data && data.leads) || []).filter(function (x) { return x.id === id; })[0]; }
 function leadPick(id) {
   var x = leadById(id); if (!x) return;
