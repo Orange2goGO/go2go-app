@@ -788,8 +788,8 @@ function dueBox(id, st) {
     '<button class="btn" onclick="dueSave(\'' + id + '\',\'' + st + '\')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
 }
 function dueSave(id, st) {
-  var d = $('d-day').value, t = $('d-time').value;
+  var d = $('d-day').value, t = $('d-time').value, n = $('d-note').value.trim();
   if (!d) { toast('צריך לבחור תאריך'); return; }
   overlay('');
-  leadSet(id, st, $('d-note').value.trim(), d + (t ? ' ' + t : ''));
+  leadSet(id, st, n, d + (t ? ' ' + t : ''));
 }
