@@ -49,13 +49,13 @@ function tab(t) {
     $('n-' + x).className = x === t ? 'on' : '';
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'כספים', lead: 'שליחת פרטים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
 }
 function refresh() {
-  if (cur === 'att') loadStatus(); else if (cur === 'lead') loadTpl(); else loadData();
+  if (cur === 'att') loadStatus(); else if (cur === 'lead') { loadTpl(); loadData(); } else loadData();
 }
 
 // ---------- נוכחות ----------
@@ -242,6 +242,7 @@ function drawM() {
 }
 
 function draw(d) {
+  if (role === 'sales' || d.role === 'sales') { data = d; drawLeads(d); return; }
   data = d;
   if (curM) setTimeout(drawM, 0);
   chips(d);
@@ -286,7 +287,7 @@ function draw(d) {
   $('alerts').innerHTML = (d.alerts || []).map(function (a) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
-  drawInv(d); drawShifts(d); drawFin(d);
+  drawInv(d); drawShifts(d); drawFin(d); drawLeads(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
 // ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
@@ -365,13 +366,15 @@ function enablePush() {
 function start() {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
-  $('n-lead').style.display = role === 'admin' ? '' : 'none';
+  $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
+  ['att', 'mac', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
+  if (role === 'sales') t = 'lead';
   tab(t);
   if (t === 'att') loadData();
-  pushBar();
+  if (role !== 'sales') pushBar();
 }
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
@@ -426,8 +429,8 @@ function sendMail() {
   if (!q.place) { toast('צריך שם מקום'); return; }
   if (!confirm('לשלוח עכשיו מייל ל' + (q.name || q.email) + '?\n' + q.email)) return;
   var b = $('l-mail'); b.disabled = true; b.textContent = 'שולח...';
-  q.api = 'lead';
-  api(q).then(function (r) { toast(r.msg); $('l-name').value = ''; $('l-place').value = ''; $('l-email').value = ''; $('l-phone').value = ''; preview(); })
+  q.api = 'lead'; q.lid = curLead; q.who = myName();
+  api(q).then(function (r) { toast(r.msg); $('l-name').value = ''; $('l-place').value = ''; $('l-email').value = ''; $('l-phone').value = ''; curLead = ''; $('l-cur').textContent = ''; preview(); loadData(); })
     .catch(function (e) { toast('המייל לא נשלח: ' + e.message); })
     .then(function () { b.disabled = false; b.textContent = '📧 שליחת מייל עכשיו'; });
 }
@@ -442,8 +445,10 @@ function sendWa() {
   });
   // api.whatsapp.com שומר על האימוג'ים (wa.me הופך אותם לסימני שאלה)
   var url = 'https://api.whatsapp.com/send?phone=' + d + '&text=' + encodeURIComponent(txt);
-  q.api = 'leadlog';
-  api(q).catch(function () {});
+  q.api = 'leadlog'; q.lid = curLead; q.who = myName();
+  toast('פותח וואטסאפ...');
+  api(q).catch(function () {}).then(function () { window.location.href = url; });
+  return;
   window.location.href = url;
 }
 
@@ -692,4 +697,69 @@ function cpaBox() {
     '<textarea id="cpa" rows="12" style="width:100%;box-sizing:border-box;font-size:15px;border-radius:10px;padding:10px">' + esc(t) + '</textarea>' +
     '<button class="btn" onclick="navigator.clipboard.writeText($(\'cpa\').value).then(function(){toast(\'✅ הועתק\')})">📋 העתקה</button>' +
     '<button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">סגירה</button>');
+}
+
+// ---------- רשימת לידים לשיחות ----------
+var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'פתוחים', leadQs = '';
+var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
+var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
+var LEAD_TPL = { 'בית חולים': 'בית חולים / מרכז רפואי', 'מכללה / אוניברסיטה': 'אוניברסיטה / מכללה', 'מתחם משרדים': 'בניין משרדים', 'קניון': 'קניון / מרכז מסחרי' };
+function myName(ask) {
+  var n = localStorage.getItem('go2go_name') || '';
+  if (!n && ask) { n = (prompt('מה השם שלך? (כדי שיראו מי טיפל)', '') || '').trim(); if (n) localStorage.setItem('go2go_name', n); }
+  return n;
+}
+function leadFilter(f) { leadF = f; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
+function leadSearch(v) { leadQs = v; drawLeads(data, true); }
+function drawLeads(d, keepFocus) {
+  var box = $('leads'); if (!box || !d || !d.leads) return;
+  var all = d.leads, cnt = {};
+  all.forEach(function (x) { cnt[x.status] = (cnt[x.status] || 0) + 1; });
+  var open = all.filter(function (x) { return x.status !== 'לא רלוונטי' && x.status !== 'מעוניין'; }).length;
+  var chipsH = [['פתוחים', open], ['הכל', all.length]].concat(LEAD_ST.map(function (s) { return [s, cnt[s] || 0]; }))
+    .map(function (c) { return '<button class="chip' + (c[0] === leadF ? ' on' : '') + '" onclick="leadFilter(\'' + c[0] + '\')">' + esc(c[0]) + ' (' + c[1] + ')</button>'; }).join('');
+  var q = leadQs.trim();
+  var list = all.filter(function (x) {
+    if (leadF === 'פתוחים') { if (x.status === 'לא רלוונטי' || x.status === 'מעוניין') return false; }
+    else if (leadF !== 'הכל' && x.status !== leadF) return false;
+    return !q || (x.name + ' ' + x.city + ' ' + x.type).indexOf(q) >= 0;
+  });
+  var cards = list.map(function (x) {
+    return '<div class="card lcard"><div class="row"><div class="name">' + esc(x.name) + '</div><span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span></div>' +
+      '<div class="small">' + esc(x.city) + ' · ' + esc(x.type) + ' · ' + esc(x.size) + '</div>' +
+      (x.who ? '<div class="small">טיפל: ' + esc(x.who) + ' · ' + esc(x.at) + '</div>' : '') +
+      (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
+      '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">📞 ' + esc(x.phone) + '</a>' +
+      '<button class="lb" onclick="leadPick(\'' + x.id + '\')">📨 שליחת פרטים</button></div>' +
+      '<div class="lbtns">' + ['לא ענה', 'לחזור', 'מעוניין', 'לא רלוונטי'].map(function (s) {
+        return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="leadSet(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
+      }).join('') + '<button class="lb sm" onclick="leadNote(\'' + x.id + '\')">📝</button></div></div>';
+  }).join('') || '<div class="none">אין לידים כאן.</div>';
+  if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
+  box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
+    '<input class="lsearch" placeholder="🔍 חיפוש לפי שם, עיר או סוג" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
+    '<div id="l-list">' + cards + '</div>';
+}
+function leadById(id) { return ((data && data.leads) || []).filter(function (x) { return x.id === id; })[0]; }
+function leadPick(id) {
+  var x = leadById(id); if (!x) return;
+  curLead = id;
+  $('l-place').value = x.name; $('l-email').value = x.email || ''; $('l-phone').value = '';
+  var t = LEAD_TPL[x.type];
+  if (t && [].some.call($('l-type').options, function (o) { return o.value === t; })) $('l-type').value = t;
+  $('l-cur').textContent = 'ליד: ' + x.name + ' · ' + x.city + '. כתוב את שם האיש שדיברת איתו, ואם יש – את הנייד שלו לוואטסאפ.';
+  preview();
+  $('l-form').scrollIntoView({ behavior: 'smooth' });
+}
+function leadSet(id, st, note) {
+  var who = myName(true); if (!who) return;
+  toast('שומר...');
+  api({ api: 'leadset', id: id, status: st, who: who, note: note || '' }).then(function (r) {
+    data.leads = r.data.leads; toast(r.msg); drawLeads(data);
+  }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+function leadNote(id) {
+  var x = leadById(id); if (!x) return;
+  var n = (prompt('הערה על ' + x.name + ' (למשל: לדבר עם רונית ביום ג׳)', '') || '').trim();
+  if (n) leadSet(id, x.status === 'חדש' ? 'לחזור' : x.status, n);
 }
