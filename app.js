@@ -700,7 +700,7 @@ function cpaBox() {
 }
 
 // ---------- רשימת לידים לשיחות ----------
-var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'פתוחים', leadQs = '';
+var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '';
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
 var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
 var LEAD_TPL = { 'בית חולים': 'בית חולים / מרכז רפואי', 'מכללה / אוניברסיטה': 'אוניברסיטה / מכללה', 'מתחם משרדים': 'בניין משרדים', 'קניון': 'קניון / מרכז מסחרי' };
@@ -711,23 +711,23 @@ function myName(ask) {
 }
 function leadFilter(f) { leadF = f; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
 function leadSearch(v) { leadQs = v; drawLeads(data, true); }
+var LEAD_WHO = { 'בית חולים': 'מנהל התפעול או הרכש', 'מכללה / אוניברסיטה': 'אגף נכסים או דיקנאט הסטודנטים', 'מתחם משרדים': 'חברת הניהול של הבניין', 'קניון': 'מנהל הקניון או מנהל השיווק' };
+var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים'];
 function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
-  var all = d.leads, cnt = {};
-  all.forEach(function (x) { cnt[x.status] = (cnt[x.status] || 0) + 1; });
-  var open = all.filter(function (x) { return x.status !== 'לא רלוונטי' && x.status !== 'מעוניין'; }).length;
-  var chipsH = [['פתוחים', open], ['הכל', all.length]].concat(LEAD_ST.map(function (s) { return [s, cnt[s] || 0]; }))
-    .map(function (c) { return '<button class="chip' + (c[0] === leadF ? ' on' : '') + '" onclick="leadFilter(\'' + c[0] + '\')">' + esc(c[0]) + ' (' + c[1] + ')</button>'; }).join('');
+  var all = d.leads;
+  var F = [['לטיפול', function (x) { return LEAD_TODO.indexOf(x.status) >= 0; }], ['מעוניין', function (x) { return x.status === 'מעוניין'; }],
+    ['לא רלוונטי', function (x) { return x.status === 'לא רלוונטי'; }], ['הכל', function () { return true; }]];
+  if (!F.some(function (f) { return f[0] === leadF; })) leadF = 'לטיפול';
+  var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
+  var chipsH = F.map(function (f) { return '<button class="chip' + (f[0] === leadF ? ' on' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + all.filter(f[1]).length + ')</button>'; }).join('');
   var q = leadQs.trim();
-  var list = all.filter(function (x) {
-    if (leadF === 'פתוחים') { if (x.status === 'לא רלוונטי' || x.status === 'מעוניין') return false; }
-    else if (leadF !== 'הכל' && x.status !== leadF) return false;
-    return !q || (x.name + ' ' + x.city + ' ' + x.type).indexOf(q) >= 0;
-  });
+  var list = all.filter(function (x) { return fn(x) && (!q || (x.name + ' ' + x.city).indexOf(q) >= 0); });
   var cards = list.map(function (x) {
-    return '<div class="card lcard"><div class="row"><div class="name">' + esc(x.name) + '</div><span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span></div>' +
-      '<div class="small">' + esc(x.city) + ' · ' + esc(x.type) + ' · ' + esc(x.size) + '</div>' +
-      (x.who ? '<div class="small">טיפל: ' + esc(x.who) + ' · ' + esc(x.at) + '</div>' : '') +
+    var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
+    return '<div class="card lcard"><div class="row"><div class="name">' + esc(x.name) + '</div>' + st + '</div>' +
+      '<div class="small">' + esc(x.city) + '</div>' +
+      '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>' +
       (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
       '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">📞 ' + esc(x.phone) + '</a>' +
       '<button class="lb" onclick="leadPick(\'' + x.id + '\')">📨 שליחת פרטים</button></div>' +
@@ -737,7 +737,7 @@ function drawLeads(d, keepFocus) {
   }).join('') || '<div class="none">אין לידים כאן.</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
   box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
-    '<input class="lsearch" placeholder="🔍 חיפוש לפי שם, עיר או סוג" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
+    '<input class="lsearch" placeholder="🔍 חיפוש לפי שם או עיר" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
     '<div id="l-list">' + cards + '</div>';
 }
 function leadById(id) { return ((data && data.leads) || []).filter(function (x) { return x.id === id; })[0]; }
