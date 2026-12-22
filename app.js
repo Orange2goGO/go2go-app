@@ -248,7 +248,7 @@ function drawM() {
     // שלוש קוביות מספרים
     '<div class="tiles">' +
     '<div class="tile"><b>' + (isNaN(n) ? '?' : n) + '</b><span>כוסות מתוך 75</span></div>' +
-    '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div>' +
+    '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div></div>' +
     // מצב עבודה
     '<div class="rows">' +
     '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' +
