@@ -109,9 +109,9 @@ var editing = '';
 function editM(name) { editing = editing === name ? '' : name; draw(data); }
 function saveM(i) {
   var m = data.machines[i];
-  var he = $('e-he').value, line = $('e-line').value, addr = $('e-addr').value;
+  var he = $('e-he').value, line = $('e-line').value, addr = $('e-addr').value, notes = $('e-notes').value;
   toast('שומר...');
-  api({ api: 'setm', m: m.name, he: he, line: line, addr: addr }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
+  api({ api: 'setm', m: m.name, he: he, line: line, addr: addr, notes: notes }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function editBox(m, i) {
@@ -122,6 +122,7 @@ function editBox(m, i) {
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
     '<label>קו</label><select id="e-line">' + opts + '</select>' +
     '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
+    '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: זבל זורקים בפח הירוק ליד החניה. מפתח אצל השומר.">' + esc(m.notes || '') + '</textarea>' +
     '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
     '<label style="margin-top:14px">אנשי קשר במקום</label>' +
     (m.contacts || []).map(function (c) {
@@ -235,6 +236,8 @@ function drawM() {
     (x.addr ? '<div class="small">📍 ' + esc(x.addr) + '</div>' : '') +
     '<a class="btn wzb" href="' + wazeUrl(x) + '" target="_blank">🚗 ניווט בוויז</a></div>' +
     (editing === x.name ? editBox(x, i) : '') +
+    '<h3>📝 הערות למקום</h3>' + (x.notes ? '<div class="card notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
+      : '<div class="none">' + (role === 'admin' ? 'אין עדיין. כותבים דרך העיפרון ✏️ למעלה (למשל: איפה זורקים זבל).' : 'אין הערות.') + '</div>') +
     '<h3>פעולות</h3>' + actions(x) +
     '<h3>תקלות פעילות</h3>' +
     '<div class="sub">מהמערכת הסינית</div>' +
@@ -322,7 +325,8 @@ function actions(x) {
   var a = '<div class="acts">';
   if (x.refill && !x.refill.who) a += '<button class="btn me2" data-m="' + esc(x.name) + '" onclick="claimRefill(this)">📦 אני מילאתי את המכונה</button>';
   a += '<button class="btn cb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" onclick="doClean(this)">✅ סיימתי ניקוי יסודי</button>';
-  a += '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 צילום מהמכונה</button>';
+  a += '<button class="btn pb" data-m="' + esc(x.name) + '" data-he="' + esc(x.he || x.name) + '" data-f="" onclick="takePhoto(this)">📸 דיווח על בעיה בתמונה</button>' +
+    '<div class="small">כשרואים בעיה שהמערכת לא מזהה: נזק, לכלוך, נזילה, מדבקה קרועה. התמונה נשלחת לשותפים.</div>';
   return a + '</div>';
 }
 function doClean(b) {
