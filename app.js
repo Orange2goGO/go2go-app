@@ -92,19 +92,16 @@ function money(n) { return Math.round(n).toLocaleString('en-US'); }
 function loadData() {
   return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
 }
-// ---------- קווים ----------
-function myLine() { return localStorage.getItem('go2go_line') || ''; }
+// ---------- ימים: לכל מכונה הימים שבהם מגיעים אליה ----------
+var DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+function myLine() { var l = localStorage.getItem('go2go_line') || ''; return l === 'today' ? l : ''; }
 function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(data); }
-function linesOf(x) { return String(x.line || '').split(',').map(function (s) { return s.trim(); }).filter(String); }
-function inLine(x) { var l = myLine(); return !l || (l === '-' ? !x.line : linesOf(x).indexOf(l) >= 0); }
+function daysTxt(x) { return (x.days || []).map(function (d) { return d + '׳'; }).join(' '); }
+function inLine(x) { return myLine() !== 'today' || (x.days || []).indexOf(data.today) >= 0; }
 function chips(d) {
-  var lines = d.lines || [], l = myLine();
-  if (l && l !== '-' && lines.indexOf(l) < 0) { l = ''; localStorage.removeItem('go2go_line'); }
-  var noLine = d.machines.some(function (m) { return !m.line; });
-  var list = [['', 'כל המכונות']].concat(lines.map(function (x) { return [x, x]; }));
-  if (noLine && role === 'admin') list.push(['-', 'בלי קו']);
-  $('chips').innerHTML = list.map(function (c) {
-    return '<button class="chip' + (c[0] === l ? ' on' : '') + '" onclick="pickLine(\'' + esc(c[0]) + '\')">' + esc(c[1]) + '</button>';
+  var l = myLine(), n = d.machines.filter(function (m) { return (m.days || []).indexOf(d.today) >= 0; }).length;
+  $('chips').innerHTML = [['today', 'היום (' + n + ')'], ['', 'כל המכונות (' + d.machines.length + ')']].map(function (c) {
+    return '<button class="chip' + (c[0] === l ? ' on' : '') + '" onclick="pickLine(\'' + c[0] + '\')">' + esc(c[1]) + '</button>';
   }).join('');
 }
 var editing = '';
@@ -117,13 +114,13 @@ function saveM(i) {
     .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function editBox(m, i) {
-  var mine = linesOf(m);
-  var opts = (data.lines || []).map(function (l) {
-    return '<label class="lnck"><input type="checkbox" class="e-ln" value="' + esc(l) + '"' + (mine.indexOf(l) >= 0 ? ' checked' : '') + '> ' + esc(l) + '</label>';
-  }).join('');
+  var mine = m.days || [];
+  var opts = '<div class="dayck">' + DAYS.map(function (l) {
+    return '<label><input type="checkbox" class="e-ln" value="' + l + '"' + (mine.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + l + '׳</span></label>';
+  }).join('') + '</div>';
   return '<div class="edit"><div class="small">שם במערכת: ' + esc(m.name) + '</div>' +
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
-    '<label>קווים (אפשר לסמן כמה)</label>' + opts +
+    '<label>באילו ימים מגיעים למכונה</label>' + opts +
     '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
     '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: זבל זורקים בפח הירוק ליד החניה. מפתח אצל השומר.">' + esc(m.notes || '') + '</textarea>' +
     '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
@@ -264,24 +261,14 @@ function draw(d) {
     return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
       '<a class="wz" href="' + wazeUrl(x) + '" target="_blank" onclick="event.stopPropagation()">🚗 וויז</a></div>' +
-      (x.line && !myLine() ? '<span class="line">' + esc(linesOf(x).join(' · ')) + '</span>' : '') +
+      ((x.days || []).length ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
       infoLines(x, d) +
       (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
       '<div class="go">לפרטים ופעולות ›</div>' +
       '</div>';
-  }).join('') || '<div class="sub">אין מכונות בקו הזה.</div>';
-  var ln = myLine() && myLine() !== '-' ? ' ל' + myLine() : '';
-  // סיכום ארגזים לכל קו (כשמוצגות כל המכונות)
-  var per = {};
-  if (!myLine()) d.machines.forEach(function (x) {
-    if (x.state === 'לא מחובר') return;
-    var k2 = crates(x.cups); if (k2 == null) return;
-    (linesOf(x).length ? linesOf(x) : ['בלי קו']).forEach(function (key) { per[key] = (per[key] || 0) + k2; });
-  });
-  var perTxt = Object.keys(per).length > 1 ? '<div class="perline">' + Object.keys(per).map(function (l) {
-    return '<span>' + esc(l) + ': <b>' + Math.ceil(per[l] * WASTE) + '</b></span>';
-  }).join('') + '</div>' : '';
-  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + esc(ln) + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b>' + perTxt + '</div>' : '';
+  }).join('') || '<div class="sub">אין מכונות היום.</div>';
+  var ln = myLine() === 'today' ? ' היום' : '';
+  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + ln + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
   $('faults').innerHTML = d.faults.filter(inLine).map(function (x) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
       '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
@@ -587,7 +574,7 @@ function drawShifts(d) {
   if (!s.length) { box.innerHTML = ''; return; }
   box.innerHTML = '<div class="sect">📅 השבוע</div><div class="rows">' + s.map(function (x) {
     var what, act = '';
-    if (x.type === 'work') what = '<b>העובד</b> · ' + esc(x.line);
+    if (x.type === 'work') what = '<b>העובד</b><div class="small">' + esc((x.machines || []).join(', ')) + '</div>';
     else if (x.type === 'extra') {
       what = (x.who ? '<b>✅ ' + esc(x.who) + '</b>' : '<b class="red">תגבור – מי יוצא?</b>') + '<div class="small">' + esc((x.machines || []).join(', ')) + '</div>';
       if (role === 'admin') {
