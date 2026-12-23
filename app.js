@@ -727,6 +727,31 @@ function dueTxt(x) {
   var what = x.status === 'פגישה' ? '🤝 פגישה' : x.status === 'נשלחו פרטים' ? '⏳ מחכים לתשובה – לבדוק' : '📅 לחזור';
   return '<div class="ldue' + (late ? ' late' : d === today ? ' now' : '') + '">' + what + ' ' + dd + (t ? ' ב-' + t : '') + (late ? ' (באיחור)' : '') + '</div>';
 }
+function callReport() {
+  overlay('<div class="ovt">📊 דוח שיחות</div><div class="none">טוען...</div>');
+  api({ api: 'callstats' }).then(function (r) {
+    var per = [['today', 'היום'], ['week', '7 ימים אחרונים'], ['all', 'מההתחלה']];
+    var ST = ['לא ענה', 'לחזור', 'נשלחו פרטים', 'פגישה', 'מעוניין', 'לא רלוונטי'];
+    var h = '<div class="ovt">📊 דוח שיחות</div>';
+    per.forEach(function (p) {
+      var o = r.periods[p[0]] || {}, ppl = Object.keys(o);
+      h += '<div class="ovn" style="font-size:18px;text-align:right">' + p[1] + '</div>';
+      if (!ppl.length) { h += '<div class="small">אין שיחות.</div>'; return; }
+      ppl.forEach(function (w) {
+        var x = o[w];
+        h += '<div class="card"><div class="row"><div class="name">' + esc(w) + '</div><b>' + x.total + ' שיחות</b></div><div class="lbtns">' +
+          ST.filter(function (s) { return x.by[s]; }).map(function (s) { return '<span class="lst" style="background:' + LEAD_CLR[s] + '">' + s + ': ' + x.by[s] + '</span>'; }).join(' ') + '</div></div>';
+      });
+    });
+    h += '<div class="ovn" style="font-size:18px;text-align:right">🤝 פגישות שנקבעו</div>' + (r.meets.length ? r.meets.map(function (m) {
+      return '<div class="card"><b>' + esc(m.name) + '</b> · ' + esc(m.due) + '<div class="small">קבע: ' + esc(m.who) + ' (' + esc(m.when) + ')' + (m.note ? ' · ' + esc(m.note) : '') + '</div></div>';
+    }).join('') : '<div class="small">עדיין אין.</div>');
+    h += '<div class="ovn" style="font-size:18px;text-align:right">🕑 שיחות אחרונות</div>' + (r.recent.length ? r.recent.map(function (c) {
+      return '<div class="small" style="padding:4px 0;border-bottom:1px solid #e5e7eb">' + esc(c.when.slice(5)) + ' · <b>' + esc(c.who) + '</b> · ' + esc(c.name) + ' · ' + esc(c.st) + (c.note ? ' · ' + esc(c.note) : '') + '</div>';
+    }).join('') : '<div class="small">עדיין אין.</div>');
+    overlay(h + '<button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">סגירה</button>');
+  }).catch(function (e) { overlay(''); toast(e.message); });
+}
 function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
   var all = d.leads, today = ymd(new Date());
@@ -762,7 +787,7 @@ function drawLeads(d, keepFocus) {
   }).join('') || '<div class="none">' + (leadF === '📅 פולו־אפ' ? '✅ אין פולו־אפים פתוחים.' : 'אין לידים כאן.') + '</div>';
   if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
-  box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
+  box.innerHTML = (role === 'admin' ? '<button class="btn" style="margin-bottom:8px" onclick="callReport()">📊 דוח שיחות – מי התקשר ומה יצא</button>' : '') + '<div class="chips lchips">' + chipsH + '</div>' +
     '<input class="lsearch" placeholder="🔍 חיפוש בכל הלידים (שם, עיר, איש קשר)" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
     '<div id="l-list">' + cards + '</div>';
 }
