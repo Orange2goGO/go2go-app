@@ -95,12 +95,14 @@ function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(dat
 function daysTxt(x) { return (x.days || []).map(function (d) { return d + '׳'; }).join(' '); }
 function inLine(x) { return myLine() !== 'today' || (x.days || []).indexOf(data.today) >= 0; }
 function chips(d) {
-  if (role === 'worker') { $('chips').innerHTML = '<div class="small">סמן ✔ את המכונות שאתה עובר בהן, ויופיע כמה ארגזים להביא.</div>'; return; }
+  if (role === 'worker') { var wm = wMode(); $('chips').innerHTML = [['all', 'כל המכונות (' + d.machines.length + ')'], ['pick', 'לבחור מכונות' + (picked().length ? ' (' + picked().length + ')' : '')]].map(function (c) { return '<button class="chip' + (c[0] === wm ? ' on' : '') + '" onclick="setWMode(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join(''); return; }
   var l = myLine(), n = d.machines.filter(function (m) { return (m.days || []).indexOf(d.today) >= 0; }).length;
   $('chips').innerHTML = [['today', 'היום (' + n + ')'], ['', 'כל המכונות (' + d.machines.length + ')']].map(function (c) {
     return '<button class="chip' + (c[0] === l ? ' on' : '') + '" onclick="pickLine(\'' + c[0] + '\')">' + esc(c[1]) + '</button>';
   }).join('');
 }
+function wMode() { return localStorage.getItem('go2go_wmode') === 'pick' ? 'pick' : 'all'; }
+function setWMode(m) { localStorage.setItem('go2go_wmode', m); draw(data); }
 function picked() { try { return JSON.parse(localStorage.getItem('go2go_pick') || '[]'); } catch (e) { return []; } }
 function togglePick(i, ev) { if (ev) ev.stopPropagation(); var name = data.machines[i].name, p = picked(), j = p.indexOf(name); if (j >= 0) p.splice(j, 1); else p.push(name); localStorage.setItem('go2go_pick', JSON.stringify(p)); draw(data); }
 var editing = '';
@@ -258,8 +260,8 @@ function draw(d) {
     var x = p[0], i = p[1];
     var off = x.state === 'לא מחובר'; // מכונה לא מחוברת: המלאי שלה לא עדכני, לא מציגים ולא סופרים
     var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
-    var pk = role === 'worker' && picked().indexOf(x.name) >= 0;
-    if (k != null && (role !== 'worker' || pk)) total += k;
+    var wp = role === 'worker' && wMode() === 'pick', pk = wp && picked().indexOf(x.name) >= 0;
+    if (k != null && (!wp || pk)) total += k;
     var nf = d.faults.filter(function (f) { return f.machine === x.name; }).length;
     return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
@@ -267,12 +269,12 @@ function draw(d) {
       ((x.days || []).length && role !== 'worker' ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
       infoLines(x, d) +
       (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
-      (role === 'worker' ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:#16a34a;color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
+      (wp ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:#16a34a;color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
       '<div class="go">לפרטים ופעולות ›</div>' +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות היום.</div>';
   var ln = myLine() === 'today' ? ' היום' : '';
-  if (role === 'worker') $('buy').innerHTML = picked().length ? '<div class="buybox">🍊 סה״כ להביא ל-' + picked().length + ' מכונות: <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '<div class="buybox">סמן מכונות כדי לראות כמה ארגזים להביא</div>';
+  if (role === 'worker' && wMode() === 'pick') $('buy').innerHTML = picked().length ? '<div class="buybox">🍊 סה״כ להביא ל-' + picked().length + ' מכונות: <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '<div class="buybox">סמן מכונות כדי לראות כמה ארגזים להביא</div>';
   else $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + ln + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
   $('faults').innerHTML = d.faults.filter(inLine).map(function (x) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
