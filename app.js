@@ -819,7 +819,7 @@ function leadNote(id) {
 function meetBox(id) {
   var x = leadById(id); if (!x) return;
   var d0 = new Date(), add = function (n) { return ymd(new Date(d0.getTime() + n * 864e5)); };
-  var who = (x.note || '').match(/👤 ([^–\n]+)/);
+  var who = (x.note || '').match(/👤 (?:לבקש את: )?([^–\n(]+)/);
   overlay('<div class="ovt">🤝 קביעת פגישה</div><div class="ovn">' + esc(x.name) + '</div>' +
     '<div class="lbtns">' + [['מחר', add(1)], ['מחרתיים', add(2)], ['בעוד שבוע', add(7)]].map(function (q) { return '<button class="lb" onclick="$(\'m-day\').value=\'' + q[1] + '\'">' + q[0] + '</button>'; }).join('') + '</div>' +
     '<div class="row2" style="margin-top:10px"><div style="flex:2"><label>תאריך</label><input id="m-day" type="date"></div>' +
