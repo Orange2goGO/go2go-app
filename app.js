@@ -734,12 +734,12 @@ function drawLeads(d, keepFocus) {
   var FU = ['לא ענה', 'לחזור', 'נשלחו פרטים'];
   var isFU = function (x) { return x.due && FU.indexOf(x.status) >= 0; };
   var F = [['📅 פולו־אפ', isFU], ['חדשים', function (x) { return x.status === 'חדש' || (FU.indexOf(x.status) >= 0 && !x.due); }],
-    ['פגישות', function (x) { return x.status === 'פגישה'; }], ['הכל', function () { return true; }]];
+    ['פגישות', function (x) { return x.status === 'פגישה'; }]];
   if (!F.some(function (f) { return f[0] === leadF; })) leadF = all.some(isDue) ? '📅 פולו־אפ' : 'חדשים';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
   var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 פולו־אפ' && all.some(function (x) { return isFU(x) && isDue(x); }) ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
   var q = leadQs.trim();
-  var list = all.filter(function (x) { return fn(x) && (!q || (x.name + ' ' + x.city).indexOf(q) >= 0); });
+  var list = all.filter(function (x) { return q ? (x.name + ' ' + x.city + ' ' + (x.note || '')).indexOf(q) >= 0 : fn(x); });
   list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
   var pages = Math.max(1, Math.ceil(list.length / LEAD_PAGE)); if (leadPg >= pages) leadPg = pages - 1;
   var pageList = list.slice(leadPg * LEAD_PAGE, leadPg * LEAD_PAGE + LEAD_PAGE);
@@ -759,7 +759,7 @@ function drawLeads(d, keepFocus) {
   if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
   box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
-    '<input class="lsearch" placeholder="🔍 חיפוש לפי שם או עיר" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
+    '<input class="lsearch" placeholder="🔍 חיפוש בכל הלידים (שם, עיר, איש קשר)" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
     '<div id="l-list">' + cards + '</div>';
 }
 function leadPage(n) { leadPg += n; drawLeads(data); $('leads').scrollIntoView(); }
