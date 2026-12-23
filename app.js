@@ -746,7 +746,7 @@ function drawLeads(d, keepFocus) {
     return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? '🆕 ' : '') + esc(x.name) + '</div>' + st + '</div>' +
       '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + (role === 'admin' && x.owner ? ' · 📌 של ' + esc(x.owner) : '') + '</div>' +
       dueTxt(x) +
-      '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>' +
+      (/👤/.test(x.note || '') ? '' : '<div class="lwho">👤 לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>') +
       (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
       '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">📞 ' + esc(x.phone) + '</a>' +
       '<button class="lb" onclick="leadPick(\'' + x.id + '\')">📨 שליחת פרטים</button></div>' +
@@ -793,7 +793,7 @@ function meetBox(id) {
     '<div class="lbtns">' + [['מחר', add(1)], ['מחרתיים', add(2)], ['בעוד שבוע', add(7)]].map(function (q) { return '<button class="lb" onclick="$(\'m-day\').value=\'' + q[1] + '\'">' + q[0] + '</button>'; }).join('') + '</div>' +
     '<div class="row2" style="margin-top:10px"><div style="flex:2"><label>תאריך</label><input id="m-day" type="date"></div>' +
     '<div style="flex:1"><label>שעה</label><input id="m-time" type="time"></div></div>' +
-    '<label>כמה זמן</label><select id="m-dur"><option value="30">חצי שעה</option><option value="45">45 דקות</option><option value="60">שעה</option></select>' +
+    '<label>כמה זמן</label><select id="m-dur"><option value="60">שעה</option><option value="30">חצי שעה</option><option value="45">45 דקות</option><option value="90">שעה וחצי</option></select>' +
     '<label>מקום / כתובת</label><input id="m-place" placeholder="למשל: הברזל 30 תל אביב, קומה 3">' +
     '<label>עם מי</label><input id="m-person" value="' + esc(who ? who[1].trim() : '') + '" placeholder="שם ותפקיד">' +
     '<label>טלפון שלו</label><input id="m-phone" inputmode="tel" value="' + esc(x.phone || '') + '">' +
