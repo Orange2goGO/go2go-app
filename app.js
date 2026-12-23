@@ -264,7 +264,7 @@ function draw(d) {
     return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
       '<a class="wz" href="' + wazeUrl(x) + '" target="_blank" onclick="event.stopPropagation()">🚗 וויז</a></div>' +
-      ((x.days || []).length ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
+      ((x.days || []).length && role !== 'worker' ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
       infoLines(x, d) +
       (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
       (role === 'worker' ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:#16a34a;color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
