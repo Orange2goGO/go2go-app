@@ -396,6 +396,7 @@ function start() {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
+  $('l-out').style.display = role === 'sales' ? '' : 'none';
   ['att', 'mac', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
