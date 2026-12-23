@@ -90,16 +90,19 @@ function loadData() {
 }
 // ---------- ימים: לכל מכונה הימים שבהם מגיעים אליה ----------
 var DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
-function myLine() { var l = localStorage.getItem('go2go_line'); if (l == null && role === 'worker') l = 'today'; return l === 'today' ? l : ''; } // לעובד: ברירת מחדל = המכונות של היום
+function myLine() { var l = localStorage.getItem('go2go_line'); if (role === 'worker') return ''; return l === 'today' ? l : ''; } // לעובד: ברירת מחדל = המכונות של היום
 function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(data); }
 function daysTxt(x) { return (x.days || []).map(function (d) { return d + '׳'; }).join(' '); }
 function inLine(x) { return myLine() !== 'today' || (x.days || []).indexOf(data.today) >= 0; }
 function chips(d) {
+  if (role === 'worker') { $('chips').innerHTML = '<div class="small">סמן ✔ את המכונות שאתה עובר בהן, ויופיע כמה ארגזים להביא.</div>'; return; }
   var l = myLine(), n = d.machines.filter(function (m) { return (m.days || []).indexOf(d.today) >= 0; }).length;
   $('chips').innerHTML = [['today', 'היום (' + n + ')'], ['', 'כל המכונות (' + d.machines.length + ')']].map(function (c) {
     return '<button class="chip' + (c[0] === l ? ' on' : '') + '" onclick="pickLine(\'' + c[0] + '\')">' + esc(c[1]) + '</button>';
   }).join('');
 }
+function picked() { try { return JSON.parse(localStorage.getItem('go2go_pick') || '[]'); } catch (e) { return []; } }
+function togglePick(i, ev) { if (ev) ev.stopPropagation(); var name = data.machines[i].name, p = picked(), j = p.indexOf(name); if (j >= 0) p.splice(j, 1); else p.push(name); localStorage.setItem('go2go_pick', JSON.stringify(p)); draw(data); }
 var editing = '';
 function editM(name) { editing = editing === name ? '' : name; draw(data); }
 function saveM(i) {
@@ -255,7 +258,8 @@ function draw(d) {
     var x = p[0], i = p[1];
     var off = x.state === 'לא מחובר'; // מכונה לא מחוברת: המלאי שלה לא עדכני, לא מציגים ולא סופרים
     var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
-    if (k != null) total += k;
+    var pk = role === 'worker' && picked().indexOf(x.name) >= 0;
+    if (k != null && (role !== 'worker' || pk)) total += k;
     var nf = d.faults.filter(function (f) { return f.machine === x.name; }).length;
     return '<div class="card tap ' + cls(x.state) + '" onclick="showM(' + i + ')">' +
       '<div class="row"><div class="name">' + esc(x.he || x.name) + '</div>' +
@@ -263,11 +267,13 @@ function draw(d) {
       ((x.days || []).length ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
       infoLines(x, d) +
       (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
+      (role === 'worker' ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:#16a34a;color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
       '<div class="go">לפרטים ופעולות ›</div>' +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות היום.</div>';
   var ln = myLine() === 'today' ? ' היום' : '';
-  $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + ln + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
+  if (role === 'worker') $('buy').innerHTML = picked().length ? '<div class="buybox">🍊 סה״כ להביא ל-' + picked().length + ' מכונות: <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '<div class="buybox">סמן מכונות כדי לראות כמה ארגזים להביא</div>';
+  else $('buy').innerHTML = shown.length ? '<div class="buybox">🍊 סה״כ להביא' + ln + ': <b>' + Math.ceil(total * WASTE) + ' ארגזים</b></div>' : '';
   $('faults').innerHTML = d.faults.filter(inLine).map(function (x) {
     return '<div class="card bad"><div class="name">' + esc(x.he || x.machine) + '</div><div class="state">' + esc(x.text) + '</div>' +
       '<div class="small">' + (x.since ? 'מאז ' + esc(x.since) : '') + '</div>' +
@@ -365,11 +371,12 @@ function start() {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
-  ['att', 'mac', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' ? 'none' : ''; });
+  ['att', 'mac', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
   if (role === 'sales') t = 'lead';
+  if (role === 'worker' && t === 'inv') t = 'mac';
   tab(t);
   if (t === 'att') loadData();
   if (role !== 'sales') pushBar();
