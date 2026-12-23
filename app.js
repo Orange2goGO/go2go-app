@@ -68,17 +68,11 @@ function say(t, bad) { var m = $('amsg'); m.textContent = t; m.style.color = bad
 function loadStatus() { api({ api: 'status' }).then(show).catch(function (e) { say(e.message, true); }); }
 function go(k) {
   busy(true);
-  if (!navigator.geolocation) { busy(false); say('הטלפון לא תומך במיקום.', true); return; }
-  say('בודק מיקום...');
-  navigator.geolocation.getCurrentPosition(function (p) {
-    say('רושם...');
-    api({ api: 'press', kind: k, lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) })
-      .then(function (r) { busy(false); say(r.msg, r.bad); show(r.status); })
-      .catch(function (e) { busy(false); say('שגיאה: ' + e.message, true); });
-  }, function (e) {
-    busy(false);
-    say(e.code === 1 ? 'צריך לאשר מיקום. פתח את הגדרות הטלפון, אשר מיקום, ונסה שוב.' : 'לא הצלחתי לקבל מיקום. נסה שוב.', true);
-  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  // כרגע בלי בדיקת מיקום: לחיצה = רישום
+  say('רושם...');
+  api({ api: 'press', kind: k })
+    .then(function (r) { busy(false); say(r.msg, r.bad); show(r.status); })
+    .catch(function (e) { busy(false); say('שגיאה: ' + e.message, true); });
 }
 
 // ---------- מכונות, מכירות, התראות ----------
@@ -218,7 +212,7 @@ function drawM() {
     (!off && badStock(x.cups) ? '<div class="state" style="color:#dc2626;font-weight:bold;text-align:center">⚠️ מלאי לא תקין: כתוב ' + n + ', המכונה מחזיקה 75. לעדכן את המלאי במכונה.</div>' : '') + pendLine(x) +
     // מצב עבודה
     '<div class="rows">' +
-    (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 ניקוי יסודי</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
+    (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 דיפ קלין</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
     '<div class="r"><span>📦 מילוי אחרון</span><b>' + rfTxt + '</b></div></div>' +
     // תקלות
     sec('⚠️ תקלות במכונה', faults.map(function (f) {
@@ -228,7 +222,7 @@ function drawM() {
     sec('💳 תקלות בנאייקס', '<div class="okbox grey">עוד לא מחובר. יעבוד אחרי שנכניס את המפתח של נאייקס.</div>') +
     // כפתורי פעולה גדולים
     sec('מה עשית במכונה?', '<div class="grid">' +
-      '<button class="act" data-m="' + esc(x.name) + '" data-he="' + he + '" onclick="doClean(this)"><i>🧽</i>עשיתי ניקוי יסודי</button>' +
+      '<button class="act" data-m="' + esc(x.name) + '" data-he="' + he + '" onclick="doClean(this)"><i>🧽</i>עשיתי דיפ קלין</button>' +
       (rf && !rf.who ? '<button class="act" data-m="' + esc(x.name) + '" onclick="claimRefill(this)"><i>📦</i>אני מילאתי</button>' : '') +
       '</div>') +
     // הערות
@@ -294,12 +288,12 @@ function draw(d) {
   drawInv(d); drawShifts(d); drawFin(d); drawLeads(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
-// ---------- ניקוי יסודי (חובה פעם בשבוע) ----------
+// ---------- דיפ קלין (חובה פעם בשבוע) ----------
 function cleanLine(x, max) {
   var dd = x.cleanDays, late = dd == null || dd >= max;
   if (!late && dd < max - 1) return ''; // ברשימה: מופיע רק כשמתקרב מועד הניקוי
-  var txt = dd == null ? 'עוד לא נרשם ניקוי יסודי'
-    : 'ניקוי יסודי אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
+  var txt = dd == null ? 'עוד לא נרשם דיפ קלין'
+    : 'דיפ קלין אחרון: ' + (dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים') + ' · ' + esc(x.cleanWho);
   return '<div class="clean' + (late ? ' late' : '') + '">🧽 ' + txt + (late ? ' · צריך לנקות!' : '') + '</div>';
 }
 function doClean(b) {
@@ -474,7 +468,7 @@ function drawInv(d) {
   var v = d.inv;
   if (!v || v.error) { box.innerHTML = '<div class="warn">המלאי לא נטען' + (v && v.error ? ': ' + esc(v.error) : '') + '</div>'; return; }
   var c = v.cleans;
-  var h = '<div class="hero"><div class="sect" style="margin:0">🧽 ניקויים יסודיים שהעובד יכול לעשות</div>' +
+  var h = '<div class="hero"><div class="sect" style="margin:0">🧽 דיפ קלינים שהעובד יכול לעשות</div>' +
     '<div class="bignum">' + (c == null ? '—' : c === -1 ? '∞' : c) + '</div>' +
     (c == null ? '<div class="small">עוד לא הוגדר כמה צריך מכל חלק לניקוי אחד.</div>'
       : v.missing.length ? '<div class="small red">חסר אצל העובד: ' + v.missing.map(esc).join(', ') + '</div>' : '<div class="small">לפי החלק שהכי חסר אצל העובד.</div>') + '</div>';
@@ -534,7 +528,7 @@ function invEditBox(id) {
     '<label>שם</label><input id="v-name" value="' + esc(x.name) + '" placeholder="למשל: ספוג">' +
     '<label>קבוצה</label><select id="v-group">' + data.inv.groups.map(function (g) { return '<option' + (g === x.group ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select>' +
     '<label>יחידה</label><input id="v-unit" value="' + esc(x.unit) + '">' +
-    '<label>כמה צריך לניקוי יסודי אחד (רק לחלקי ניקוי)</label><input id="v-per" type="number" inputmode="decimal" value="' + num(x.per) + '">' +
+    '<label>כמה צריך לדיפ קלין אחד (רק לחלקי ניקוי)</label><input id="v-per" type="number" inputmode="decimal" value="' + num(x.per) + '">' +
     '<label class="lnck"><input type="checkbox" id="v-reuse"' + (x.reuse ? ' checked' : '') + '> רב-פעמי (לא יורד בניקוי)</label>' +
     '<label>להתריע כשהסה״כ יורד ל־ (ריק = בלי התראה)</label><input id="v-low" type="number" inputmode="decimal" value="' + (x.low == null ? '' : num(x.low)) + '">' +
     '<label>תמונה</label>' + (x.img ? '<img src="' + x.img + '" class="vimg">' : '') + '<input id="v-img" type="file" accept="image/*" onchange="invPic(this)">' +
@@ -580,7 +574,7 @@ function invDel(id) {
 function drawShifts(d) {
   var box = $('shifts'); if (!box) return;
   var s = d.shifts || [];
-  if (!s.length) { box.innerHTML = ''; return; }
+  if (!s.length || role === 'worker') { box.innerHTML = ''; return; } // לוח התגבורים – כרגע לא מוצג לעובד
   box.innerHTML = '<div class="sect">📅 השבוע</div><div class="rows">' + s.map(function (x) {
     var what, act = '';
     if (x.type === 'work') what = '<b>העובד</b><div class="small">' + esc((x.machines || []).join(', ')) + '</div>';
