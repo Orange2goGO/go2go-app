@@ -126,7 +126,7 @@ function editBox(m, i) {
     '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
     '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: מפתח אצל השומר. חניה בכניסה האחורית.">' + esc(m.notes || '') + '</textarea>' +
     '<label>ימי פעילות של המקום (בימים האלה בודקים אם המכונה תקועה)</label><div class="dayck">' + DAYS.map(function (l) {
-      var op = m.open && m.open.length ? m.open : ['א', 'ב', 'ג', 'ד', 'ה'];
+      var op = m.open && m.open.length ? m.open : DAYS;
       return '<label><input type="checkbox" class="e-op" value="' + l + '"' + (op.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + l + '׳</span></label>';
     }).join('') + '</div>' +
     '<label>שעות פעילות</label><div class="row2"><div style="flex:1"><input id="e-hf" type="time" value="' + esc((m.hours || '').split('-')[0] || '') + '"></div><div style="flex:1"><input id="e-ht" type="time" value="' + esc((m.hours || '').split('-')[1] || '') + '"></div></div>' +
