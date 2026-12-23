@@ -704,7 +704,7 @@ function cpaBox() {
 }
 
 // ---------- רשימת לידים לשיחות ----------
-var curLead = '', leadF = localStorage.getItem('go2go_leadf') || 'לטיפול', leadQs = '', leadPg = 0, LEAD_PAGE = 10;
+var curLead = '', leadF = 'הכל', leadQs = '', leadPg = 0, LEAD_PAGE = 10;
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
 var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
 var LEAD_TPL = {}; // סוג הליד = סוג הנוסח
@@ -733,14 +733,18 @@ function drawLeads(d, keepFocus) {
   var isDue = function (x) { return x.due && x.due.slice(0, 10) <= today; };
   var FU = ['לא ענה', 'לחזור', 'נשלחו פרטים'];
   var isFU = function (x) { return x.due && FU.indexOf(x.status) >= 0; };
-  var F = [['📅 פולו־אפ', isFU], ['חדשים', function (x) { return x.status === 'חדש' || (FU.indexOf(x.status) >= 0 && !x.due); }],
-    ['פגישות', function (x) { return x.status === 'פגישה'; }]];
-  if (!F.some(function (f) { return f[0] === leadF; })) leadF = all.some(isDue) ? '📅 פולו־אפ' : 'חדשים';
+  var F = [['הכל', function (x) { return x.status !== 'לא רלוונטי'; }], ['📅 פולו־אפ', isFU], ['פגישות', function (x) { return x.status === 'פגישה'; }]];
+  if (!F.some(function (f) { return f[0] === leadF; })) leadF = 'הכל';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
   var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 פולו־אפ' && all.some(function (x) { return isFU(x) && isDue(x); }) ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
   var q = leadQs.trim();
   var list = all.filter(function (x) { return q ? (x.name + ' ' + x.city + ' ' + (x.note || '')).indexOf(q) >= 0 : fn(x); });
-  list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
+  var mob = function (x) { return /^(05|\+?9725)/.test(String(x.phone || '').replace(/[^0-9+]/g, '')) ? 0 : 1; };
+  list.sort(function (a, b) {
+    if (leadF === 'הכל') { var s = (a.status === 'חדש' ? 0 : 1) - (b.status === 'חדש' ? 0 : 1); if (s) return s; }
+    var m = mob(a) - mob(b); if (m && leadF === 'הכל') return m;
+    var c = (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; return c || m;
+  });
   var pages = Math.max(1, Math.ceil(list.length / LEAD_PAGE)); if (leadPg >= pages) leadPg = pages - 1;
   var pageList = list.slice(leadPg * LEAD_PAGE, leadPg * LEAD_PAGE + LEAD_PAGE);
   var cards = pageList.map(function (x) {
