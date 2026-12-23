@@ -110,8 +110,9 @@ function editM(name) { editing = editing === name ? '' : name; draw(data); }
 function saveM(i) {
   var m = data.machines[i];
   var he = $('e-he').value, line = [].slice.call(document.querySelectorAll('.e-ln:checked')).map(function (c) { return c.value; }).join(','), addr = $('e-addr').value, notes = $('e-notes').value;
+  var open = [].slice.call(document.querySelectorAll('.e-op:checked')).map(function (c) { return c.value; }).join(','), hours = ($('e-hf').value || '') + '-' + ($('e-ht').value || '');
   toast('שומר...');
-  api({ api: 'setm', m: m.name, he: he, line: line, addr: addr, notes: notes }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
+  api({ api: 'setm', m: m.name, he: he, line: line, addr: addr, notes: notes, open: open, hours: hours === '-' ? '' : hours }).then(function (r) { editing = ''; toast('✅ נשמר'); draw(r.data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function editBox(m, i) {
@@ -123,21 +124,26 @@ function editBox(m, i) {
     '<label>שם בעברית</label><input id="e-he" value="' + esc(m.he === m.name ? '' : m.he) + '" placeholder="למשל: חולון סיירים">' +
     '<label>באילו ימים מגיעים למכונה</label>' + opts +
     '<label>כתובת (לוויז)</label><input id="e-addr" value="' + esc(m.addr || '') + '" placeholder="למשל: הסיירים 5, חולון">' +
-    '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: זבל זורקים בפח הירוק ליד החניה. מפתח אצל השומר.">' + esc(m.notes || '') + '</textarea>' +
-    '<button class="btn" onclick="saveM(' + i + ')">שמירה</button>' +
-    '<label style="margin-top:14px">אנשי קשר במקום</label>' +
-    (m.contacts || []).map(function (c) {
-      return '<div class="crow">' + esc(c.name) + (c.role ? ' · ' + esc(c.role) : '') + ' · ' + esc(c.phone) +
-        ' <button class="eb" onclick="delContact(\'' + esc(m.name) + '\',\'' + esc(c.row) + '\')">🗑️</button></div>';
-    }).join('') +
-    '<input id="c-name" placeholder="שם"><input id="c-role" placeholder="תפקיד (למשל: מנהל אחזקה)"><input id="c-phone" type="tel" placeholder="טלפון">' +
-    '<button class="btn grey" onclick="addContact(' + i + ')">➕ הוספת איש קשר</button></div>';
+    '<label>הערות למקום</label><textarea id="e-notes" rows="4" placeholder="למשל: מפתח אצל השומר. חניה בכניסה האחורית.">' + esc(m.notes || '') + '</textarea>' +
+    '<label>ימי פעילות של המקום (בימים האלה בודקים אם המכונה תקועה)</label><div class="dayck">' + DAYS.map(function (l) {
+      var op = m.open && m.open.length ? m.open : ['א', 'ב', 'ג', 'ד', 'ה'];
+      return '<label><input type="checkbox" class="e-op" value="' + l + '"' + (op.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + l + '׳</span></label>';
+    }).join('') + '</div>' +
+    '<label>שעות פעילות</label><div class="row2"><div style="flex:1"><input id="e-hf" type="time" value="' + esc((m.hours || '').split('-')[0] || '') + '"></div><div style="flex:1"><input id="e-ht" type="time" value="' + esc((m.hours || '').split('-')[1] || '') + '"></div></div>' +
+    '<button class="btn" onclick="saveM(' + i + ')">שמירה</button></div>';
 }
 function addContact(i) {
-  var m = data.machines[i];
-  toast('שומר...');
-  api({ api: 'contact', m: m.name, name: $('c-name').value, role: $('c-role').value, phone: $('c-phone').value })
-    .then(function (r) { toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+  overlay('<div class="ovt">👤 איש קשר חדש</div><div class="ovn">' + esc(data.machines[i].he || data.machines[i].name) + '</div>' +
+    '<label>שם</label><input id="c-name" placeholder="למשל: רונית">' +
+    '<label>טלפון</label><input id="c-phone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
+    '<label>איפה עובד / תפקיד</label><input id="c-role" placeholder="למשל: קבלה בלובי, אחזקה, קומה 2">' +
+    '<button class="btn" onclick="saveContact(' + i + ')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function saveContact(i) {
+  var m = data.machines[i], q = { api: 'contact', m: m.name, name: $('c-name').value.trim(), role: $('c-role').value.trim(), phone: $('c-phone').value.trim() };
+  if (!q.name || !q.phone) { toast('צריך שם וטלפון'); return; }
+  overlay(''); toast('שומר...');
+  api(q).then(function (r) { toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function delContact(name, row) {
   if (!confirm('למחוק את איש הקשר?')) return;
@@ -147,9 +153,25 @@ function waNum(p) { p = String(p).replace(/[^0-9]/g, ''); return p.charAt(0) ===
 function contactsLine(x) {
   if (!x.contacts || !x.contacts.length) return '';
   return '<div class="contacts">' + x.contacts.map(function (c) {
-    return '<div class="crow">👤 ' + esc(c.name) + (c.role ? ' · ' + esc(c.role) : '') +
-      ' <a class="cbtn" href="tel:' + esc(c.phone) + '">📞</a><a class="cbtn" href="https://api.whatsapp.com/send?phone=' + waNum(c.phone) + '" target="_blank">💬</a></div>';
+    return '<div class="crow">👤 <b>' + esc(c.name) + '</b>' + (c.role ? ' · ' + esc(c.role) : '') + ' · <span class="small">' + esc(c.phone) + '</span>' +
+      ' <a class="cbtn" href="tel:' + esc(c.phone) + '">📞</a><a class="cbtn" href="https://api.whatsapp.com/send?phone=' + waNum(c.phone) + '" target="_blank">💬</a>' +
+      ' <button class="eb" onclick="delContact(\'' + esc(x.name) + '\',\'' + esc(c.row) + '\')">🗑️</button></div>';
   }).join('') + '</div>';
+}
+function placeBox(x, i) {
+  return '<div class="notes" style="border-right-color:#16a34a">🗑️ <b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br>🚰 <b>מים / ברז:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '</div>' +
+    '<button class="btn grey" onclick="placeEdit(' + i + ')">✏️ עריכה</button>';
+}
+function placeEdit(i) {
+  var x = data.machines[i];
+  overlay('<div class="ovt">🗑️ זבל ו־🚰 מים</div><div class="ovn">' + esc(x.he || x.name) + '</div>' +
+    '<label>איפה זורקים זבל</label><textarea id="p-trash" rows="2" placeholder="למשל: פח ירוק ליד החניה, מאחורי הבניין">' + esc(x.trash || '') + '</textarea>' +
+    '<label>איפה ממלאים מים / ברז</label><textarea id="p-water" rows="2" placeholder="למשל: ברז במטבחון בקומה 1">' + esc(x.water || '') + '</textarea>' +
+    '<button class="btn" onclick="placeSave(' + i + ')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function placeSave(i) {
+  var x = data.machines[i]; overlay(''); toast('שומר...');
+  api({ api: 'place', m: x.name, trash: $('p-trash').value.trim(), water: $('p-water').value.trim() }).then(function (r) { toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 function refillLine(x) {
   if (!x.refill) return '';
@@ -234,7 +256,8 @@ function drawM() {
     sec('📝 הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
       : '<div class="none">' + (role === 'admin' ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     // אנשי קשר
-    sec('👤 אנשי קשר', contactsLine(x) || '<div class="none">אין עדיין.</div>') +
+    sec('🗑️ זבל ומים', placeBox(x, i)) +
+    sec('👤 אנשי קשר', (contactsLine(x) || '<div class="none">אין עדיין.</div>') + '<button class="btn grey" onclick="addContact(' + i + ')">➕ איש קשר</button>') +
     (x.zid ? sec('🔄 המכונה תקועה?', '<div class="small" style="text-align:center">ריבוט עובד רק כשהמכונה מחוברת והתוכנה הסינית פתוחה על המסך. לוקח כדקה.</div>' + (x.rebootLock
       ? '<button class="btn rb" disabled>🔄 ריבוט נעול עוד ' + x.rebootLock + ' דקות</button>' +
         '<div class="small" style="text-align:center">הרגע נעשה ריבוט. מחכים שהמכונה תעלה.</div>'
