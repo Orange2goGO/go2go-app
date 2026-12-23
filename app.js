@@ -731,11 +731,13 @@ function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
   var all = d.leads, today = ymd(new Date());
   var isDue = function (x) { return x.due && x.due.slice(0, 10) <= today; };
-  var F = [['📅 להיום', isDue], ['לטיפול', function (x) { return LEAD_TODO.indexOf(x.status) >= 0; }], ['פגישות', function (x) { return x.status === 'פגישה'; }],
-    ['מעוניין', function (x) { return x.status === 'מעוניין'; }], ['לא רלוונטי', function (x) { return x.status === 'לא רלוונטי'; }], ['הכל', function () { return true; }]];
-  if (!F.some(function (f) { return f[0] === leadF; })) leadF = all.some(isDue) ? '📅 להיום' : 'לטיפול';
+  var FU = ['לא ענה', 'לחזור', 'נשלחו פרטים'];
+  var isFU = function (x) { return x.due && FU.indexOf(x.status) >= 0; };
+  var F = [['📅 פולו־אפ', isFU], ['חדשים', function (x) { return x.status === 'חדש' || (FU.indexOf(x.status) >= 0 && !x.due); }],
+    ['פגישות', function (x) { return x.status === 'פגישה'; }], ['הכל', function () { return true; }]];
+  if (!F.some(function (f) { return f[0] === leadF; })) leadF = all.some(isDue) ? '📅 פולו־אפ' : 'חדשים';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
-  var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 להיום' && n ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
+  var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 פולו־אפ' && all.some(function (x) { return isFU(x) && isDue(x); }) ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
   var q = leadQs.trim();
   var list = all.filter(function (x) { return fn(x) && (!q || (x.name + ' ' + x.city).indexOf(q) >= 0); });
   list.sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; });
@@ -753,7 +755,7 @@ function drawLeads(d, keepFocus) {
       '<div class="lbtns">' + ['לא ענה', 'לחזור', 'פגישה', 'מעוניין', 'לא רלוונטי'].map(function (s) {
         return '<button class="lb sm" style="background:' + LEAD_CLR[s] + '" onclick="' + (s === 'פגישה' ? 'meetBox' : s === 'לחזור' ? 'dueBox' : 'leadSet') + '(\'' + x.id + '\',\'' + s + '\')">' + s + '</button>';
       }).join('') + '<button class="lb sm" onclick="leadNote(\'' + x.id + '\')">📝</button></div></div>';
-  }).join('') || '<div class="none">' + (leadF === '📅 להיום' ? '✅ אין למי לחזור היום.' : 'אין לידים כאן.') + '</div>';
+  }).join('') || '<div class="none">' + (leadF === '📅 פולו־אפ' ? '✅ אין פולו־אפים פתוחים.' : 'אין לידים כאן.') + '</div>';
   if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
   box.innerHTML = '<div class="chips lchips">' + chipsH + '</div>' +
