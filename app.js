@@ -90,7 +90,7 @@ function loadData() {
 }
 // ---------- ימים: לכל מכונה הימים שבהם מגיעים אליה ----------
 var DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
-function myLine() { var l = localStorage.getItem('go2go_line') || ''; return l === 'today' ? l : ''; }
+function myLine() { var l = localStorage.getItem('go2go_line'); if (l == null && role === 'worker') l = 'today'; return l === 'today' ? l : ''; } // לעובד: ברירת מחדל = המכונות של היום
 function pickLine(l) { localStorage.setItem('go2go_line', l); if (data) draw(data); }
 function daysTxt(x) { return (x.days || []).map(function (d) { return d + '׳'; }).join(' '); }
 function inLine(x) { return myLine() !== 'today' || (x.days || []).indexOf(data.today) >= 0; }
