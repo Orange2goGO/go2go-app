@@ -799,7 +799,7 @@ function drawLeads(d, keepFocus) {
 function leadNewBox() {
   overlay('<div class="ovt">➕ ליד חדש</div><div class="ovn">ייכנס לרשימה שלך</div>' +
     '<label>שם העסק *</label><input id="n-name" placeholder="למשל: משרדי אלון בע״מ">' +
-    '<label>טלפון *</label><input id="n-phone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
+    '<label>טלפון</label><input id="n-phone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
     '<label>עיר</label><input id="n-city" placeholder="למשל: תל אביב">' +
     '<label>איש קשר (שם ותפקיד)</label><input id="n-person" placeholder="למשל: רונית – מנהלת משרד">' +
     '<label>מייל</label><input id="n-email" type="email" inputmode="email" placeholder="לא חובה">' +
@@ -809,7 +809,8 @@ function leadNewBox() {
 function leadNewSave() {
   var q = { api: 'leadnew' };
   ['name', 'phone', 'city', 'person', 'email', 'note'].forEach(function (k) { q[k] = $('n-' + k).value.trim(); });
-  if (!q.name || q.phone.replace(/\D/g, '').length < 9) { toast('צריך שם עסק וטלפון'); return; }
+  if (!q.name) { toast('צריך שם עסק'); return; }
+  if (q.phone && q.phone.replace(/\D/g, '').length < 9) { toast('מספר הטלפון לא תקין'); return; }
   $('n-ok').disabled = true; $('n-ok').textContent = 'שומר...';
   api(q).then(function (r) { overlay(''); toast(r.msg); data.leads = r.data.leads; leadF = '➕ שהוספתי'; leadQs = ''; leadPg = 0; drawLeads(data); })
     .catch(function (e) { toast('שגיאה: ' + e.message); $('n-ok').disabled = false; $('n-ok').textContent = 'הוספה'; });
