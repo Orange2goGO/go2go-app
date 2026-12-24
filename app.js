@@ -785,7 +785,7 @@ function drawLeads(d, keepFocus) {
   var isDue = function (x) { return x.due && x.due.slice(0, 10) <= today; };
   var FU = ['לא ענה', 'לחזור', 'נשלחו פרטים'];
   var isFU = function (x) { return x.due && FU.indexOf(x.status) >= 0; };
-  var F = [['הכל', function (x) { return x.status !== 'לא רלוונטי'; }], ['📅 פולו־אפ', isFU], ['פגישות', function (x) { return x.status === 'פגישה'; }]];
+  var F = [['הכל', function (x) { return x.status !== 'לא רלוונטי'; }], ['📅 פולו־אפ', isFU], ['פגישות', function (x) { return x.status === 'פגישה'; }], ['➕ שהוספתי', function (x) { return /^נוסף ע״י/.test(x.source || ''); }]];
   if (!F.some(function (f) { return f[0] === leadF; })) leadF = 'הכל';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
   var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === '📅 פולו־אפ' && all.some(function (x) { return isFU(x) && isDue(x); }) ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
@@ -814,9 +814,28 @@ function drawLeads(d, keepFocus) {
   }).join('') || '<div class="none">' + (leadF === '📅 פולו־אפ' ? '✅ אין פולו־אפים פתוחים.' : 'אין לידים כאן.') + '</div>';
   if (pages > 1) cards += '<div class="lpager">' + (leadPg > 0 ? '<button class="lb" onclick="leadPage(-1)">→ הקודם</button>' : '<span></span>') + '<span>עמוד ' + (leadPg + 1) + ' מתוך ' + pages + '</span>' + (leadPg < pages - 1 ? '<button class="lb" onclick="leadPage(1)">הבא ←</button>' : '<span></span>') + '</div>';
   if (keepFocus && $('l-list')) { $('l-list').innerHTML = cards; return; }
-  box.innerHTML = (role === 'admin' ? '<button class="btn" style="margin-bottom:8px" onclick="callReport()">📊 דוח שיחות – מי התקשר ומה יצא</button>' : '') + '<div class="chips lchips">' + chipsH + '</div>' +
+  box.innerHTML = (role === 'admin' ? '<button class="btn" style="margin-bottom:8px" onclick="callReport()">📊 דוח שיחות – מי התקשר ומה יצא</button>' : '') +
+    '<button class="btn grey" style="margin-bottom:8px" onclick="leadNewBox()">➕ הוספת ליד משלי</button>' + '<div class="chips lchips">' + chipsH + '</div>' +
     '<input class="lsearch" placeholder="🔍 חיפוש בכל הלידים (שם, עיר, איש קשר)" value="' + esc(leadQs) + '" oninput="leadSearch(this.value)">' +
     '<div id="l-list">' + cards + '</div>';
+}
+function leadNewBox() {
+  overlay('<div class="ovt">➕ ליד חדש</div><div class="ovn">ייכנס לרשימה שלך</div>' +
+    '<label>שם העסק *</label><input id="n-name" placeholder="למשל: משרדי אלון בע״מ">' +
+    '<label>טלפון *</label><input id="n-phone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
+    '<label>עיר</label><input id="n-city" placeholder="למשל: תל אביב">' +
+    '<label>איש קשר (שם ותפקיד)</label><input id="n-person" placeholder="למשל: רונית – מנהלת משרד">' +
+    '<label>מייל</label><input id="n-email" type="email" inputmode="email" placeholder="לא חובה">' +
+    '<label>הערה</label><input id="n-note" placeholder="לא חובה">' +
+    '<button class="btn" id="n-ok" onclick="leadNewSave()">הוספה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+}
+function leadNewSave() {
+  var q = { api: 'leadnew' };
+  ['name', 'phone', 'city', 'person', 'email', 'note'].forEach(function (k) { q[k] = $('n-' + k).value.trim(); });
+  if (!q.name || q.phone.replace(/\D/g, '').length < 9) { toast('צריך שם עסק וטלפון'); return; }
+  $('n-ok').disabled = true; $('n-ok').textContent = 'שומר...';
+  api(q).then(function (r) { overlay(''); toast(r.msg); data.leads = r.data.leads; leadF = '➕ שהוספתי'; leadQs = ''; leadPg = 0; drawLeads(data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); $('n-ok').disabled = false; $('n-ok').textContent = 'הוספה'; });
 }
 function leadPage(n) { leadPg += n; drawLeads(data); $('leads').scrollIntoView(); }
 function leadById(id) { return ((data && data.leads) || []).filter(function (x) { return x.id === id; })[0]; }
