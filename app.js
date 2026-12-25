@@ -80,7 +80,10 @@ function show(st) {
 }
 function busy(b) { $('in').disabled = b; $('out').disabled = b; }
 function say(t, bad) { var m = $('amsg'); m.textContent = t; m.style.color = bad ? 'var(--red)' : 'var(--green)'; }
-function loadStatus() { api({ api: 'status' }).then(show).catch(function (e) { say(e.message, true); }); }
+function loadStatus() {
+  var c = cacheGet('status'); if (c) { try { show(c); } catch (e) {} }
+  api({ api: 'status' }).then(function (j) { cacheSet('status', j); show(j); }).catch(function (e) { say(e.message, true); });
+}
 function go(k) {
   busy(true);
   // כרגע בלי בדיקת מיקום: לחיצה = רישום
@@ -100,8 +103,12 @@ function crates(c) {
 function badStock(c) { var m = String(c || '').match(/([0-9]+)[^0-9]+([0-9]+)/); return !!(m && +m[2] && +m[1] > +m[2]); }
 function pendLine(x) { return x.rebootPending == null ? '' : '<div class="state" style="color:var(--green);font-weight:bold">⏳ ריבוט ממתין (נשלח לפני ' + x.rebootPending + ' דק׳) – יתבצע כשהתוכנה הסינית פתוחה במכונה</div>'; }
 function money(n) { return Math.round(n).toLocaleString('en-US'); }
+// זיכרון מקומי: מציגים מיד את הנתונים האחרונים, ומעדכנים ברקע
+function cacheGet(k) { try { var c = JSON.parse(localStorage.getItem('go2go_c_' + k + '_' + role) || 'null'); return c && c.code === code ? c.v : null; } catch (e) { return null; } }
+function cacheSet(k, v) { try { localStorage.setItem('go2go_c_' + k + '_' + role, JSON.stringify({ code: code, v: v })); } catch (e) {} }
 function loadData() {
-  return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
+  if (!data) { var c = cacheGet('data'); if (c) { try { draw(c); } catch (e) {} } }
+  return api({ api: 'data' }).then(function (j) { cacheSet('data', j); draw(j); }).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
 }
 // ---------- ימים: לכל מכונה הימים שבהם מגיעים אליה ----------
 var DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
