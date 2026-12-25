@@ -609,7 +609,7 @@ function whoBadge(x) {
   if (x.type === 'off') return '<span class="pbadge grey">אין סבב</span>';
   if (x.type === 'work') return '<span class="pbadge blue">🚚 העובד</span>';
   if (x.who) return '<span class="pbadge green">👤 ' + esc(x.who) + '</span>';
-  return role === 'admin' ? '<span class="pbadge red">❓ מי יוצא?</span>' : '<span class="pbadge green">👤 השותפים</span>';
+  return role === 'admin' ? '<span class="pbadge red">❓ מי יוצא?</span>' : '<span class="pbadge red">❓ עוד לא נקבע</span>';
 }
 function drawPlan(d) {
   var box = $('plan'); if (!box) return;
@@ -649,7 +649,7 @@ function drawPlan(d) {
 }
 // ---------- סידור השבוע: פס ימים קצר במסך היום, ועמוד מלא נפרד ----------
 var wkI = 1, wkOpen = false;
-function wkWho(x) { return x.type === 'work' ? 'עובד' : x.type === 'owner' ? (role === 'worker' ? 'שותפים' : 'אתם') : '–'; }
+function wkWho(x) { if (x.type === 'work') return x.who ? esc(String(x.who).split(' ')[0]) : 'עובד'; if (x.type === 'owner') return x.who ? esc(String(x.who).split(' ')[0]) : '?'; return '–'; }
 function wkDays(R, sel, fn) {
   return '<div class="wstrip">' + R.days.map(function (x, i) {
     return '<button class="wd ' + x.type + (x.today ? ' today' : '') + (i === sel ? ' sel' : '') + '" onclick="event.stopPropagation();' + fn + '(' + i + ')">' +
@@ -675,7 +675,7 @@ function drawWeek() {
     wkDays(R, wkI, 'wkSel');
   // היום שנבחר
   h += '<div class="phero" style="margin-top:12px"><div class="row"><div class="ptitle" style="margin:0">' + (x.today ? 'היום · ' : '') + 'יום ' + esc(x.he) + ' ' + esc(x.date) + '</div>' + whoBadge(x) + '</div>' +
-    '<div class="wsay">' + (x.type === 'work' ? '🚚 העובד עושה סבב בכל המכונות' : x.type === 'owner' ? '👤 ' + (role === 'worker' ? 'השותפים ממלאים' : 'אתם ממלאים מהבית') : 'אין סבב ביום הזה') + '</div>';
+    '<div class="wsay">' + (x.type === 'work' ? '🚚 העובד עושה סבב בכל המכונות' : x.type === 'owner' ? '👤 ' + (x.who ? esc(x.who) + ' ממלא מהבית' : 'מילוי מהבית – עוד לא נקבע מי יוצא') : 'אין סבב ביום הזה') + '</div>';
   x.stops.forEach(function (s) {
     h += '<div class="pstop' + (s.done ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b><div class="small">בערך ' + s.cups + ' כוסות</div></div>' +
       '<div class="pcr"><b>' + s.crates + '</b><span>ארגזים</span></div>' + (s.done ? '<span class="pdone">✔ ' + esc(s.done) + '</span>' : '') + '</div>';
@@ -695,14 +695,14 @@ function drawWeek() {
   if (role === 'admin') {
     var w = R.week;
     h += '<div class="pweek"><b>עלות העובד לשבוע:</b> ' + money(w.cost) + ' ₪ (' + w.workDays + ' ימים, ' + w.hours + ' שעות) · בחודש בערך ' + money(w.cost * 4.33) + ' ₪' +
-      '<div class="small">אתם: ' + w.ownerDays + ' ימים, ' + w.ownerStops + ' מילויים, ' + w.ownerCrates + ' ארגזים מהבית בשבוע</div></div>';
+      '<div class="small">מילוי מהבית: ' + w.ownerDays + ' ימים, ' + w.ownerStops + ' מילויים, ' + w.ownerCrates + ' ארגזים מהבית בשבוע</div></div>';
     h += calcList(data);
   }
   h += '<details class="phelp"><summary>איך זה מחושב?</summary><div>' +
     '• לכל מכונה המערכת יודעת כמה כוסות היא מוכרת בכל יום בשבוע (מהמכירות של 4 השבועות האחרונים, או מהערכה במחשבון).<br>' +
     '• בימי העובד הוא עובר בכל המכונות. בימים שביניהם מגיעים למכונה רק אם היא תיגמר באותו יום.<br>' +
     '• ממלאים כל מכונה במה שנמכר מאז הביקור הקודם. ארגז = ' + C.crateCups + ' כוסות (' + C.kg + ' ק״ג), ועוד ' + Math.round((C.waste - 1) * 100) + '% בלאי.<br>' +
-    '• לפני סבב, העובד יודע כמה להשאיר בבית לימים שאתם ממלאים, לפי מה שכבר יש בבית.<br>' +
+    '• לפני סבב, העובד יודע כמה להשאיר בבית לימי המילוי מהבית, לפי מה שכבר יש בבית.<br>' +
     '• אם מכונה מוכרת יותר מהרגיל ועלולה להיגמר לפני הביקור הבא – מגיעה התראה.</div></details></div>';
   box.innerHTML = h;
 }
