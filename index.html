@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f97316">
+<meta name="theme-color" content="#FF6B00">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="go2go">
@@ -12,9 +12,29 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>go2go</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;700;800&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <style>
+/* ---- ערכת המותג: כל הצבעים והגופנים כאן בלבד ---- */
+:root{
+  --orange:#FF6B00;      /* ראשי: כותרת עליונה, לשונית פעילה, הדגשות */
+  --orange-2:#FF8A3D;    /* כתום בהיר: קווים עדינים */
+  --orange-soft:#FFF3EA; /* רקע עדין לכרטיס מודגש */
+  --green:#214C39;       /* טקסט, כותרות, כפתורים ראשיים */
+  --green-2:#5C7A6B;     /* טקסט משני */
+  --green-soft:#EDF3EF;  /* רקע עדין ירוק */
+  --white:#FFFFFF;
+  --yellow:#FFC629;      /* נגיעות קטנות בלבד */
+  --red:#C62828;         /* רק שגיאות, מחיקה והתראות */
+  --red-soft:#FDECEC;
+  --line:#ECE6DF;
+  --font-he:'Noto Sans Hebrew',Arial,sans-serif;
+  --font-en:'Poppins','Noto Sans Hebrew',Arial,sans-serif;
+  --r:16px;
+}
 *{box-sizing:border-box}
-body{font-family:-apple-system,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2937;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-he);margin:0;background:#f4f6f9;color:#1f2937;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:5;background:#f97316;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between}
 header h1{font-size:20px;margin:0}
 header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:bold}
@@ -82,6 +102,54 @@ button:disabled{opacity:.5}
 .edit label{display:block;font-size:14px;color:#4b5563;margin-top:6px}
 .btn.wa{background:#25d366}
 .lead{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);margin:0}
+/* ---- מותג: מבנה כללי ---- */
+body{background:var(--white);color:var(--green)}
+header{background:var(--orange);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;gap:8px}
+header h1{font-size:22px;font-weight:800;flex:1}
+header .brand{font-family:var(--font-en);font-weight:700;font-size:15px;opacity:.95;margin-left:6px}
+header button{background:var(--white);color:var(--green);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700}
+header .bell{position:relative;width:42px;height:42px;padding:0;font-size:19px}
+header .bell i{position:absolute;top:-3px;left:-3px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-style:normal;font-size:11px;line-height:19px;font-weight:700;display:none}
+nav{background:var(--white);box-shadow:none;border-top:1px solid var(--line)}
+nav button{background:var(--white);color:var(--green-2);border-top:0;padding:8px 0 10px;font-size:13px;font-weight:500}
+nav button span{display:block;width:56px;margin:0 auto 2px;border-radius:999px;padding:3px 0;font-size:21px}
+nav button.on{color:var(--green);font-weight:700;box-shadow:inset 0 3px 0 var(--orange)}
+nav button.on span{background:var(--orange-soft)}
+h2,.sect{color:var(--green)}
+.sub,.small{color:var(--green-2)}
+.btn{background:var(--green);border-radius:14px;padding:14px;font-size:17px}
+.btn.grey{background:var(--white);color:var(--green);border:2px solid var(--line)}
+/* ---- מותג: היום ---- */
+.clock{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.clock .ct{flex:1;font-size:15px;line-height:1.5}.clock .ct b{font-size:16px}.clock .small{margin:0}
+.clock .msg{font-size:14px;min-height:0;margin:0}
+.clock button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;min-width:92px}
+#in{background:var(--green);color:#fff}#out{background:var(--white);color:var(--green);border:2px solid var(--green)}
+.phero,.phome{border:1px solid var(--line);box-shadow:none;border-radius:var(--r)}
+.phero{border-top:4px solid var(--orange)}
+.ptitle{color:var(--green);font-weight:800;font-size:18px}
+.pbadge.blue{background:var(--green);color:#fff}
+.pbadge.green{background:var(--green-soft);color:var(--green)}
+.pbadge.red{background:var(--red-soft);color:var(--red)}
+.pbadge.grey{background:#F4F1ED;color:var(--green-2)}
+.pstop{background:var(--orange-soft);border-radius:14px;padding:9px 12px;margin-top:6px}.pcr span{font-size:12px}
+.pstop.done{background:var(--green-soft)}
+.pcr b{color:var(--orange);font-size:28px;font-weight:800}.pcr span{color:var(--green)}
+.pdone{color:var(--green)}
+.sbtn.go2{background:var(--green);padding:12px 14px;border-radius:12px;font-size:15px}
+.sbtn.grey2{background:var(--white);color:var(--green);border:2px solid var(--line)}
+.pload{background:var(--green-soft);color:var(--green);border-radius:14px}
+.pload b{color:var(--green)}
+.hnums div{background:#FAF8F5;border-radius:14px}.hnums b{color:var(--green);font-weight:800}.hnums span{color:var(--green-2)}
+.hnums b.red,.small.red{color:var(--red)}.hnums b.green,.small.green{color:var(--green)}
+.invbtns button{border:2px solid var(--line);color:var(--green);border-radius:14px;padding:13px 4px;font-size:15px}
+.invbtns button.add{border-color:var(--green);color:var(--green)}
+.pday{box-shadow:none;border:1px solid var(--line);border-right:6px solid var(--line);border-radius:14px}
+.pday.work{border-right-color:var(--green)}.pday.owner{border-right-color:var(--orange)}
+.pst b{color:var(--orange)}
+.pweek{background:var(--white);border:1px solid var(--line);border-right:6px solid var(--yellow);color:var(--green)}
+.phelp{border:1px solid var(--line)}.phelp summary{color:var(--green)}
+.bars i{background:var(--orange-2)}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;z-index:60;display:none}
 </style>
 </head>
@@ -96,18 +164,11 @@ button:disabled{opacity:.5}
 </div>
 
 <div id="app" style="display:none">
-<header><h1 id="title">go2go</h1><button id="refresh" onclick="refresh()">רענון</button></header>
+<header><h1 id="title">go2go</h1><button id="refresh" onclick="refresh()">רענון</button><button class="bell" id="n-alerts" onclick="tab('alerts')" aria-label="התראות">🔔<i id="bellN"></i></button></header>
 <main>
   <div id="pushbar"></div>
 
-  <section id="t-att" class="tab">
-    <h2 style="font-size:24px">שעון נוכחות</h2>
-    <div id="adate" class="sub" style="margin-bottom:18px">טוען...</div>
-    <div class="acard">התחלה: <b id="s">-</b><br>סיום: <b id="e">-</b></div>
-    <button class="big" id="in" onclick="go('in')">התחלתי</button>
-    <button class="big" id="out" onclick="go('out')">סיימתי</button>
-    <div class="msg" id="amsg"></div>
-  </section>
+  <section id="t-att" class="tab"></section>
 
   <section id="t-mac" class="tab">
     <div id="chips" class="chips"></div>
@@ -121,6 +182,8 @@ button:disabled{opacity:.5}
   </section>
 
   <section id="t-plan" class="tab">
+    <div class="clock" id="clock"><div class="ct"><b>⏱️ נוכחות</b><div class="small" id="adate"></div><div>התחלה <b id="s">-</b></div><div>סיום <b id="e">-</b></div><div class="msg" id="amsg"></div></div>
+      <button id="in" onclick="go('in')">התחלתי</button><button id="out" onclick="go('out')">סיימתי</button></div>
     <div id="plan">טוען...</div>
   </section>
 
@@ -162,13 +225,11 @@ button:disabled{opacity:.5}
   </section>
 </main>
 <nav>
-  <button id="n-att" onclick="tab('att')"><span>⏱️</span>נוכחות</button>
+  <button id="n-plan" onclick="tab('plan')"><span>📅</span>היום</button>
   <button id="n-mac" onclick="tab('mac')"><span>🍊</span>מכונות</button>
-  <button id="n-plan" onclick="tab('plan')"><span>📅</span>סידור</button>
   <button id="n-inv" onclick="tab('inv')"><span>📦</span>מלאי</button>
   <button id="n-sales" onclick="tab('sales')" style="display:none"><span>💰</span>כספים</button>
   <button id="n-lead" onclick="tab('lead')" style="display:none"><span>📋</span>לידים</button>
-  <button id="n-alerts" onclick="tab('alerts')"><span>🔔</span>התראות</button>
 </nav>
 </div>
 <div class="toast" id="toast"></div>

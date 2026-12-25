@@ -44,18 +44,19 @@ function logout() {
 
 // ---------- לשוניות ----------
 function tab(t) {
+  if (t === 'att') t = 'plan'; // הנוכחות עברה למסך היום
   ['att', 'mac', 'plan', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
     $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
-    $('n-' + x).className = x === t ? 'on' : '';
+    var nb = $('n-' + x); if (nb) nb.classList.toggle('on', x === t);
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', plan: 'סידור עבודה', inv: 'מלאי', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', plan: 'היום', inv: 'מלאי', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
 }
 function refresh() {
-  if (cur === 'att') loadStatus(); else if (cur === 'lead') { loadTpl(); loadData(); } else loadData();
+  if (cur === 'plan') { loadStatus(); loadData(); } else if (cur === 'lead') { loadTpl(); loadData(); } else loadData();
 }
 
 // ---------- נוכחות ----------
@@ -397,14 +398,13 @@ function start() {
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
   $('l-out').style.display = role === 'sales' ? '' : 'none';
-  ['att', 'mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
+  ['mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
-  var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
+  var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'plan';
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
   if (role === 'sales') t = 'lead';
   if (role === 'worker' && t === 'inv') t = 'mac';
   tab(t);
-  if (t === 'att') loadData();
   if (role !== 'sales') pushBar();
 }
 if ('serviceWorker' in navigator) {
