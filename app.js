@@ -65,7 +65,7 @@ function show(st) {
   $('s').textContent = st.start || '-'; $('e').textContent = st.end || '-';
 }
 function busy(b) { $('in').disabled = b; $('out').disabled = b; }
-function say(t, bad) { var m = $('amsg'); m.textContent = t; m.style.color = bad ? '#dc2626' : '#1f2937'; }
+function say(t, bad) { var m = $('amsg'); m.textContent = t; m.style.color = bad ? 'var(--red)' : 'var(--green)'; }
 function loadStatus() { api({ api: 'status' }).then(show).catch(function (e) { say(e.message, true); }); }
 function go(k) {
   busy(true);
@@ -84,7 +84,7 @@ function crates(c) {
   return Math.max(0, (+m[2] - +m[1]) / +m[2] * FULL);
 }
 function badStock(c) { var m = String(c || '').match(/([0-9]+)[^0-9]+([0-9]+)/); return !!(m && +m[2] && +m[1] > +m[2]); }
-function pendLine(x) { return x.rebootPending == null ? '' : '<div class="state" style="color:#b45309;font-weight:bold">⏳ ריבוט ממתין (נשלח לפני ' + x.rebootPending + ' דק׳) – יתבצע כשהתוכנה הסינית פתוחה במכונה</div>'; }
+function pendLine(x) { return x.rebootPending == null ? '' : '<div class="state" style="color:var(--green);font-weight:bold">⏳ ריבוט ממתין (נשלח לפני ' + x.rebootPending + ' דק׳) – יתבצע כשהתוכנה הסינית פתוחה במכונה</div>'; }
 function money(n) { return Math.round(n).toLocaleString('en-US'); }
 function loadData() {
   return api({ api: 'data' }).then(draw).catch(function (e) { toast('שגיאה בטעינה: ' + e.message); });
@@ -138,7 +138,7 @@ function addContact(i) {
     '<label>שם</label><input id="c-name" placeholder="למשל: רונית">' +
     '<label>טלפון</label><input id="c-phone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
     '<label>איפה עובד / תפקיד</label><input id="c-role" placeholder="למשל: קבלה בלובי, אחזקה, קומה 2">' +
-    '<button class="btn" onclick="saveContact(' + i + ')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" onclick="saveContact(' + i + ')">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function saveContact(i) {
   var m = data.machines[i], q = { api: 'contact', m: m.name, name: $('c-name').value.trim(), role: $('c-role').value.trim(), phone: $('c-phone').value.trim() };
@@ -160,7 +160,7 @@ function contactsLine(x) {
   }).join('') + '</div>';
 }
 function placeBox(x, i) {
-  return '<div class="notes" style="border-right-color:#16a34a">🗑️ <b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br>🚰 <b>מים / ברז:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '</div>' +
+  return '<div class="notes" style="border-right-color:var(--green)">🗑️ <b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br>🚰 <b>מים / ברז:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '</div>' +
     '<button class="btn grey" onclick="placeEdit(' + i + ')">✏️ עריכה</button>';
 }
 function placeEdit(i) {
@@ -168,7 +168,7 @@ function placeEdit(i) {
   overlay('<div class="ovt">🗑️ זבל ו־🚰 מים</div><div class="ovn">' + esc(x.he || x.name) + '</div>' +
     '<label>איפה זורקים זבל</label><textarea id="p-trash" rows="2" placeholder="למשל: פח ירוק ליד החניה, מאחורי הבניין">' + esc(x.trash || '') + '</textarea>' +
     '<label>איפה ממלאים מים / ברז</label><textarea id="p-water" rows="2" placeholder="למשל: ברז במטבחון בקומה 1">' + esc(x.water || '') + '</textarea>' +
-    '<button class="btn" onclick="placeSave(' + i + ')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" onclick="placeSave(' + i + ')">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function placeSave(i) {
   var x = data.machines[i]; overlay(''); toast('שומר...');
@@ -198,7 +198,7 @@ function infoLines(x, d) {
   var n = off ? NaN : parseInt(x.cups, 10), low = !isNaN(n) && n <= 10, k = off ? null : crates(x.cups);
   var bad = !off && badStock(x.cups);
   return '<div class="cups' + (low || bad ? ' low' : '') + '">' + (x.cups && !off ? '🥤 ' + esc(x.cups) + ' כוסות' : 'כוסות: לא ידוע') + (bad ? ' · ⚠️ מלאי לא תקין – לעדכן במכונה' : low ? ' · מעט כוסות!' : '') + '</div>' + pendLine(x) +
-    (off ? '<div class="state" style="color:#dc2626;font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
+    (off ? '<div class="state" style="color:var(--red);font-weight:bold">🔴 לא מחוברת' + (x.detail ? ' · ' + esc(x.detail) : '') + '</div>' : '') +
     refillLine(x) + cleanLine(x, d.cleanDays || 7);
 }
 var curM = null; // השם במערכת של המכונה שפתוחה בדף נפרד
@@ -237,7 +237,7 @@ function drawM() {
     '<div class="tiles">' +
     '<div class="tile"><b>' + (isNaN(n) ? '?' : n) + '</b><span>כוסות מתוך 75</span></div>' +
     '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div></div>' +
-    (!off && badStock(x.cups) ? '<div class="state" style="color:#dc2626;font-weight:bold;text-align:center">⚠️ מלאי לא תקין: כתוב ' + n + ', המכונה מחזיקה 75. לעדכן את המלאי במכונה.</div>' : '') + pendLine(x) +
+    (!off && badStock(x.cups) ? '<div class="state" style="color:var(--red);font-weight:bold;text-align:center">⚠️ מלאי לא תקין: כתוב ' + n + ', המכונה מחזיקה 75. לעדכן את המלאי במכונה.</div>' : '') + pendLine(x) +
     // מצב עבודה
     '<div class="rows">' +
     (cleanLate || dd >= mx - 1 ? '<div class="r"><span>🧽 דיפ קלין</span><b class="' + (cleanLate ? 'red' : '') + '">' + cleanTxt + (cleanLate ? ' · צריך לנקות' : '') + '</b></div>' : '') +
@@ -292,8 +292,8 @@ function draw(d) {
       '<a class="wz" href="' + wazeUrl(x) + '" target="_blank" onclick="event.stopPropagation()">🚗 וויז</a></div>' +
       ((x.days || []).length && role !== 'worker' ? '<span class="line">ימים ' + esc(daysTxt(x)) + '</span>' : '') +
       infoLines(x, d) +
-      (nf ? '<div class="state" style="color:#dc2626;font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
-      (wp ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:#16a34a;color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
+      (nf ? '<div class="state" style="color:var(--red);font-weight:bold">⚠️ ' + nf + ' תקלות פתוחות</div>' : '') +
+      (wp ? '<button class="lb" style="width:100%;margin-top:8px;' + (pk ? 'background:var(--green);color:#fff' : '') + '" onclick="togglePick(' + i + ', event)">' + (pk ? '✔ עובר כאן' : 'לסמן: עובר כאן') + (pk && k != null ? ' · ' + (Math.round(k * 10) / 10) + ' ארגזים' : '') + '</button>' : '') +
       '<div class="go">לפרטים ופעולות ›</div>' +
       '</div>';
   }).join('') || '<div class="sub">אין מכונות היום.</div>';
@@ -642,28 +642,69 @@ function drawPlan(d) {
     '<div class="invbtns"><button onclick="homeBox(\'set\')">🔢 ספרתי</button>' +
     (role === 'worker' ? '<button class="add" onclick="homeBox(\'add\',' + (t.type === 'work' ? t.leave : nextWork ? nextWork.leave : 0) + ')">🏠 השארתי בבית</button>'
       : '<button class="add" onclick="homeBox(\'add\')">➕ הגיע לבית</button><button onclick="homeBox(\'use\')">➖ לקחתי</button>') + '</div></div>';
-  // --- השבוע ---
-  html += '<div class="sect" style="margin-top:18px">📅 השבוע</div>';
-  R.days.forEach(function (x, i) {
-    if (i === 0) return;
-    html += '<div class="pday ' + x.type + '"><div class="row"><b>יום ' + esc(x.he) + ' <span class="small">' + esc(x.date) + '</span></b>' + whoBadge(x) + '</div>' +
-      (x.stops.length ? '<div class="pst">' + stopsTxt(x) + '</div>' : '') +
-      (x.type === 'work' ? loadBox(x, C, false) : x.type === 'owner' ? '<div class="small">סה״כ ' + x.crates + ' ארגזים מהבית</div>' : '') +
-      (x.type === 'owner' && role === 'admin' ? (!x.who ? '<button class="sbtn go2" style="margin-top:6px" onclick="shiftGo(\'' + x.day + '\',0)">אני יוצא</button>' : me && x.who === me ? '<button class="sbtn grey2" style="margin-top:6px" onclick="shiftGo(\'' + x.day + '\',1)">ביטול</button>' : '') : '') + '</div>';
+  // --- השבוע: תצוגה מקוצרת, הסידור המלא בעמוד נפרד ---
+  html += weekStrip(R);
+  box.innerHTML = html;
+  if (wkOpen) drawWeek();
+}
+// ---------- סידור השבוע: פס ימים קצר במסך היום, ועמוד מלא נפרד ----------
+var wkI = 1, wkOpen = false;
+function wkWho(x) { return x.type === 'work' ? 'עובד' : x.type === 'owner' ? (role === 'worker' ? 'שותפים' : 'אתם') : '–'; }
+function wkDays(R, sel, fn) {
+  return '<div class="wstrip">' + R.days.map(function (x, i) {
+    return '<button class="wd ' + x.type + (x.today ? ' today' : '') + (i === sel ? ' sel' : '') + '" onclick="event.stopPropagation();' + fn + '(' + i + ')">' +
+      '<span>' + esc(String(x.he).replace('׳', '')) + '</span><b>' + esc(String(x.date).split('/')[0]) + '</b><i>' + wkWho(x) + '</i></button>';
+  }).join('') + '</div>';
+}
+function weekStrip(R) {
+  return '<div class="wcard" onclick="openWeek(1)"><div class="row"><div class="ptitle" style="margin:0">📅 סידור השבוע</div><span class="wlink">לסידור המלא ›</span></div>' +
+    wkDays(R, -1, 'openWeek') + '</div>';
+}
+function openWeek(i) { wkI = i; if (!wkOpen) history.pushState({ wk: 1 }, ''); drawWeek(); window.scrollTo(0, 0); }
+function closeWeek() { if (history.state && history.state.wk) history.back(); else hideWeek(); }
+function hideWeek() { wkOpen = false; var b = $('wkpage'); if (b) b.style.display = 'none'; }
+window.addEventListener('popstate', function () { if (!history.state || !history.state.wk) hideWeek(); });
+function wkSel(i) { wkI = i; drawWeek(); }
+function drawWeek() {
+  var R = data && data.route; if (!R || !R.days) return;
+  var box = $('wkpage');
+  if (!box) { box = document.createElement('div'); box.id = 'wkpage'; document.body.appendChild(box); }
+  wkOpen = true; box.style.display = 'block';
+  var C = R.cfg, x = R.days[wkI] || R.days[0], me = localStorage.getItem('go2go_name') || '';
+  var h = '<div class="mhead"><button class="back" onclick="closeWeek()">→</button><b>סידור עבודה</b><span style="width:40px"></span></div><div class="mbody">' +
+    wkDays(R, wkI, 'wkSel');
+  // היום שנבחר
+  h += '<div class="phero" style="margin-top:12px"><div class="row"><div class="ptitle" style="margin:0">' + (x.today ? 'היום · ' : '') + 'יום ' + esc(x.he) + ' ' + esc(x.date) + '</div>' + whoBadge(x) + '</div>' +
+    '<div class="wsay">' + (x.type === 'work' ? '🚚 העובד עושה סבב בכל המכונות' : x.type === 'owner' ? '👤 ' + (role === 'worker' ? 'השותפים ממלאים' : 'אתם ממלאים מהבית') : 'אין סבב ביום הזה') + '</div>';
+  x.stops.forEach(function (s) {
+    h += '<div class="pstop' + (s.done ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b><div class="small">בערך ' + s.cups + ' כוסות</div></div>' +
+      '<div class="pcr"><b>' + s.crates + '</b><span>ארגזים</span></div>' + (s.done ? '<span class="pdone">✔ ' + esc(s.done) + '</span>' : '') + '</div>';
   });
+  if (x.type === 'work') h += loadBox(x, C, true);
+  if (x.type === 'owner') h += '<div class="pload">סה״כ <b>' + x.crates + ' ארגזים</b> מהבית</div>';
+  if (x.type === 'owner' && role === 'admin') {
+    if (!x.who) h += '<button class="btn" onclick="shiftGo(\'' + x.day + '\',0)">🚗 אני יוצא ביום הזה</button>';
+    else if (me && x.who === me) h += '<button class="btn grey" onclick="shiftGo(\'' + x.day + '\',1)">ביטול – אני לא יוצא</button>';
+  }
+  h += '</div>';
+  // כל השבוע במבט אחד
+  h += '<div class="sect" style="margin-top:18px">כל השבוע</div><div class="wlist">' + R.days.map(function (y, i) {
+    return '<button class="wrow' + (i === wkI ? ' sel' : '') + '" onclick="wkSel(' + i + ');window.scrollTo(0,0)"><span><b>יום ' + esc(y.he) + '</b> <span class="small">' + esc(y.date) + '</span></span>' +
+      '<span class="wr2">' + (y.stops.length ? y.stops.length + ' מכונות · ' + y.crates + ' ארגזים' : 'אין סבב') + '</span>' + whoBadge(y) + '</button>';
+  }).join('') + '</div>';
   if (role === 'admin') {
     var w = R.week;
-    html += '<div class="pweek"><b>עלות העובד לשבוע:</b> ' + money(w.cost) + ' ₪ (' + w.workDays + ' ימים, ' + w.hours + ' שעות) · בחודש בערך ' + money(w.cost * 4.33) + ' ₪' +
+    h += '<div class="pweek"><b>עלות העובד לשבוע:</b> ' + money(w.cost) + ' ₪ (' + w.workDays + ' ימים, ' + w.hours + ' שעות) · בחודש בערך ' + money(w.cost * 4.33) + ' ₪' +
       '<div class="small">אתם: ' + w.ownerDays + ' ימים, ' + w.ownerStops + ' מילויים, ' + w.ownerCrates + ' ארגזים מהבית בשבוע</div></div>';
-    html += calcList(d);
+    h += calcList(data);
   }
-  html += '<details class="phelp"><summary>איך זה מחושב?</summary><div>' +
+  h += '<details class="phelp"><summary>איך זה מחושב?</summary><div>' +
     '• לכל מכונה המערכת יודעת כמה כוסות היא מוכרת בכל יום בשבוע (מהמכירות של 4 השבועות האחרונים, או מהערכה במחשבון).<br>' +
     '• בימי העובד הוא עובר בכל המכונות. בימים שביניהם מגיעים למכונה רק אם היא תיגמר באותו יום.<br>' +
     '• ממלאים כל מכונה במה שנמכר מאז הביקור הקודם. ארגז = ' + C.crateCups + ' כוסות (' + C.kg + ' ק״ג), ועוד ' + Math.round((C.waste - 1) * 100) + '% בלאי.<br>' +
     '• לפני סבב, העובד יודע כמה להשאיר בבית לימים שאתם ממלאים, לפי מה שכבר יש בבית.<br>' +
-    '• אם מכונה מוכרת יותר מהרגיל ועלולה להיגמר לפני הביקור הבא – מגיעה התראה.</div></details>';
-  box.innerHTML = html;
+    '• אם מכונה מוכרת יותר מהרגיל ועלולה להיגמר לפני הביקור הבא – מגיעה התראה.</div></details></div>';
+  box.innerHTML = h;
 }
 function loadBox(x, C, big) {
   return '<div class="pload' + (big ? ' pbig' : '') + '">🚚 לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
@@ -735,7 +776,7 @@ function drawShifts(d) {
   var R = d.route;
   if (R && R.days && !R.error) {
     var t = R.days[0];
-    box.innerHTML = '<div class="card tap" style="border-right-color:#2563eb" onclick="tab(\'plan\')"><div class="row"><b>📅 היום: ' + (t.type === 'off' ? 'אין סבב' : t.type === 'work' ? 'העובד בסבב' : t.who ? esc(t.who) + ' ממלא' : 'מילוי שלכם – מי יוצא?') + '</b><span class="go" style="margin:0">לסידור ›</span></div>' +
+    box.innerHTML = '<div class="card tap" style="border-right-color:var(--orange)" onclick="tab(\'plan\')"><div class="row"><b>📅 היום: ' + (t.type === 'off' ? 'אין סבב' : t.type === 'work' ? 'העובד בסבב' : t.who ? esc(t.who) + ' ממלא' : 'מילוי שלכם – מי יוצא?') + '</b><span class="go" style="margin:0">לסידור ›</span></div>' +
       (t.stops.length ? '<div class="small">' + stopsTxt(t) + ' ארגזים</div>' : '') + '</div>';
     return;
   }
@@ -794,8 +835,8 @@ function drawFin(d) {
       (x.url ? '<a href="' + esc(x.url) + '" target="_blank">📄</a>' : '<span class="small">אין קובץ</span>') +
       '<button onclick="expDel(\'' + esc(x.id) + '\')">🗑️</button></div>';
   }).join('') || '<div class="none">אין הוצאות בחודש הזה.</div>');
-  h += '<div class="grid" style="margin-top:12px">' + (f.folder ? '<a class="btn" style="background:#64748b;text-align:center;text-decoration:none" href="' + esc(f.folder) + '" target="_blank">📁 תיקיית החשבוניות</a>' : '') +
-    '<button class="btn" style="background:#64748b" onclick="cpaBox()">📨 סיכום לרואה החשבון</button></div>';
+  h += '<div class="grid" style="margin-top:12px">' + (f.folder ? '<a class="btn" style="background:var(--white);color:var(--green);border:2px solid var(--line);text-align:center;text-decoration:none" href="' + esc(f.folder) + '" target="_blank">📁 תיקיית החשבוניות</a>' : '') +
+    '<button class="btn" style="background:var(--white);color:var(--green);border:2px solid var(--line)" onclick="cpaBox()">📨 סיכום לרואה החשבון</button></div>';
   box.innerHTML = h;
 }
 function finGo(step) {
@@ -810,7 +851,7 @@ var expFile = '';
 function expBox() {
   var f = finCache; expFile = '';
   overlay('<div class="ovn">הוצאה חדשה</div>' +
-    '<label class="btn" style="display:block;text-align:center;background:#ea580c">📷 צילום או קובץ של החשבונית<input type="file" accept="image/*,application/pdf" style="display:none" onchange="expPick(this)"></label>' +
+    '<label class="btn" style="display:block;text-align:center">📷 צילום או קובץ של החשבונית<input type="file" accept="image/*,application/pdf" style="display:none" onchange="expPick(this)"></label>' +
     '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא נבחר קובץ (אפשר גם בלי)</div>' +
     '<label>סכום ₪</label><input id="x-amt" type="number" inputmode="decimal" placeholder="למשל 350">' +
     '<label>ספק</label><input id="x-ven" placeholder="למשל: פרדס כהן">' +
@@ -818,7 +859,7 @@ function expBox() {
     '<div style="flex:1"><label>קטגוריה</label><select id="x-cat">' + f.catList.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div></div>' +
     '<label>מכונה</label><select id="x-m"><option value="">כללי (כל העסק)</option>' + f.names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
     '<label>הערה</label><input id="x-note" placeholder="לא חובה">' +
-    '<button class="btn" id="x-save" onclick="expSave()">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" id="x-save" onclick="expSave()">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function expPick(inp) {
   var f = inp.files && inp.files[0]; if (!f) return;
@@ -860,13 +901,13 @@ function cpaBox() {
   overlay('<div class="ovn">סיכום לרואה החשבון</div><div class="small" style="text-align:center;margin-bottom:6px">לא נשלח לבד. מעתיקים ושולחים בוואטסאפ או במייל. צריך לשתף איתו את התיקייה בדרייב.</div>' +
     '<textarea id="cpa" rows="12" style="width:100%;box-sizing:border-box;font-size:15px;border-radius:10px;padding:10px">' + esc(t) + '</textarea>' +
     '<button class="btn" onclick="navigator.clipboard.writeText($(\'cpa\').value).then(function(){toast(\'✅ הועתק\')})">📋 העתקה</button>' +
-    '<button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">סגירה</button>');
+    '<button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
 }
 
 // ---------- רשימת לידים לשיחות ----------
 var curLead = '', leadF = 'הכל', leadQs = '', leadPg = 0, LEAD_PAGE = 10;
 var LEAD_ST = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'מעוניין', 'לא רלוונטי'];
-var LEAD_CLR = { 'חדש': '#e2e8f0', 'לא ענה': '#fde68a', 'לחזור': '#fed7aa', 'נשלחו פרטים': '#bfdbfe', 'פגישה': '#ddd6fe', 'מעוניין': '#bbf7d0', 'לא רלוונטי': '#fecaca' };
+var LEAD_CLR = { 'חדש': '#F4F1ED', 'לא ענה': '#FFF6D9', 'לחזור': '#FFE3CC', 'נשלחו פרטים': '#EDF3EF', 'פגישה': '#D9E8DF', 'מעוניין': '#BFDCCB', 'לא רלוונטי': '#FDECEC' };
 var LEAD_TPL = {}; // סוג הליד = סוג הנוסח
 function myName(ask) {
   if (data && data.me) { localStorage.setItem('go2go_name', data.me); return data.me; }
@@ -907,9 +948,9 @@ function callReport() {
       return '<div class="card"><b>' + esc(m.name) + '</b> · ' + esc(m.due) + '<div class="small">קבע: ' + esc(m.who) + ' (' + esc(m.when) + ')' + (m.note ? ' · ' + esc(m.note) : '') + '</div></div>';
     }).join('') : '<div class="small">עדיין אין.</div>');
     h += '<div class="ovn" style="font-size:18px;text-align:right">🕑 שיחות אחרונות</div>' + (r.recent.length ? r.recent.map(function (c) {
-      return '<div class="small" style="padding:4px 0;border-bottom:1px solid #e5e7eb">' + esc(c.when.slice(5)) + ' · <b>' + esc(c.who) + '</b> · ' + esc(c.name) + ' · ' + esc(c.st) + (c.note ? ' · ' + esc(c.note) : '') + '</div>';
+      return '<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">' + esc(c.when.slice(5)) + ' · <b>' + esc(c.who) + '</b> · ' + esc(c.name) + ' · ' + esc(c.st) + (c.note ? ' · ' + esc(c.note) : '') + '</div>';
     }).join('') : '<div class="small">עדיין אין.</div>');
-    overlay(h + '<button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">סגירה</button>');
+    overlay(h + '<button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
   }).catch(function (e) { overlay(''); toast(e.message); });
 }
 function drawLeads(d, keepFocus) {
@@ -933,7 +974,7 @@ function drawLeads(d, keepFocus) {
   var pages = Math.max(1, Math.ceil(list.length / LEAD_PAGE)); if (leadPg >= pages) leadPg = pages - 1;
   var pageList = list.slice(leadPg * LEAD_PAGE, leadPg * LEAD_PAGE + LEAD_PAGE);
   var cards = pageList.map(function (x) {
-    var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#e2e8f0') + '">' + esc(x.status) + '</span>';
+    var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#F4F1ED') + '">' + esc(x.status) + '</span>';
     return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? '🆕 ' : '') + esc(x.name) + '</div>' + st + '</div>' +
       '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + (role === 'admin' && x.owner ? ' · 📌 של ' + esc(x.owner) : '') + '</div>' +
       dueTxt(x) +
@@ -960,7 +1001,7 @@ function leadNewBox() {
     '<label>איש קשר (שם ותפקיד)</label><input id="n-person" placeholder="למשל: רונית – מנהלת משרד">' +
     '<label>מייל</label><input id="n-email" type="email" inputmode="email" placeholder="לא חובה">' +
     '<label>הערה</label><input id="n-note" placeholder="לא חובה">' +
-    '<button class="btn" id="n-ok" onclick="leadNewSave()">הוספה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" id="n-ok" onclick="leadNewSave()">הוספה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function leadNewSave() {
   var q = { api: 'leadnew' };
@@ -1009,7 +1050,7 @@ function meetBox(id) {
     '<label>עם מי</label><input id="m-person" value="' + esc(who ? who[1].trim() : '') + '" placeholder="שם ותפקיד">' +
     '<label>טלפון שלו</label><input id="m-phone" inputmode="tel" value="' + esc(x.phone || '') + '">' +
     '<label>פרטים (לא חובה)</label><textarea id="m-details" rows="3" placeholder="למשל: לבוא עם דוגמה, חניה בכניסה האחורית"></textarea>' +
-    '<button class="btn" onclick="meetSave(\'' + id + '\')">שמירה ביומן</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" onclick="meetSave(\'' + id + '\')">שמירה ביומן</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function meetSave(id) {
   var q = { api: 'meet', id: id, day: $('m-day').value, time: $('m-time').value, dur: $('m-dur').value, place: $('m-place').value.trim(),
@@ -1028,7 +1069,7 @@ function dueBox(id, st) {
     '<div class="row2" style="margin-top:10px"><div style="flex:2"><label>תאריך</label><input id="d-day" type="date" value="' + (st === 'פגישה' ? '' : add(1)) + '"></div>' +
     '<div style="flex:1"><label>שעה (לא חובה)</label><input id="d-time" type="time"></div></div>' +
     '<label>הערה (לא חובה)</label><input id="d-note" placeholder="' + (st === 'פגישה' ? 'למשל: עם רונית, מנהלת תפעול, בכניסה הראשית' : 'למשל: ביקשו לחזור אחרי החג') + '">' +
-    '<button class="btn" onclick="dueSave(\'' + id + '\',\'' + st + '\')">שמירה</button><button class="btn" style="background:#94a3b8" onclick="overlay(\'\')">ביטול</button>');
+    '<button class="btn" onclick="dueSave(\'' + id + '\',\'' + st + '\')">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function dueSave(id, st) {
   var d = $('d-day').value, t = $('d-time').value, n = $('d-note').value.trim();
