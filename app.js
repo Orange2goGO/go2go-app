@@ -46,6 +46,16 @@ function logout() {
 function viewOnly() { return role === 'admin' && (localStorage.getItem('go2go_name') || '') === 'אבא'; }
 function partner() { return role === 'admin' && !viewOnly(); }
 
+// קישור להוספת יום העבודה ליומן גוגל (אירוע של יום שלם)
+function calBtn(x) {
+  var d = x.day.replace(/-/g, ''), n = new Date(x.day + 'T12:00:00'); n.setDate(n.getDate() + 1);
+  var d2 = n.getFullYear() + ('0' + (n.getMonth() + 1)).slice(-2) + ('0' + n.getDate()).slice(-2);
+  var what = x.stops.map(function (s) { return s.he + ' – ' + s.crates + ' ארגזים'; }).join('\n');
+  var url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('go2go – מילוי מכונות') +
+    '&dates=' + d + '/' + d2 + '&details=' + encodeURIComponent(what + (x.load ? '\nלהעמיס ' + x.load + ' ארגזים' : ''));
+  return '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + url + '">📅 הוספה ליומן גוגל</a>';
+}
+
 // ---------- לשוניות ----------
 function tab(t) {
   if (t === 'att') t = 'plan'; // הנוכחות עברה למסך היום
@@ -633,9 +643,11 @@ function drawPlan(d) {
       (s.done ? '<span class="pdone">✔ ' + esc(s.done) + '</span>' : canDo ? '<button class="sbtn go2" onclick="homeUse(\'' + esc(s.m) + '\',\'' + t.day + '\',' + s.crates + ',\'' + esc(s.he) + '\')">מילאתי</button>' : '') + '</div>';
   });
   if (t.type === 'work') html += loadBox(t, C, true);
+  if (t.type === 'work' && role === 'worker') html += calBtn(t);
   if (t.type === 'owner' && partner()) {
     if (!t.who) html += '<button class="btn" onclick="shiftGo(\'' + t.day + '\',0)">🚗 אני יוצא היום</button>';
     else if (me && t.who === me) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',1)">ביטול – אני לא יוצא</button>';
+    if (me && t.who === me) html += calBtn(t);
   }
   html += '</div>';
   // --- מלאי בבית ---
@@ -690,6 +702,7 @@ function drawWeek() {
   if (x.type === 'owner' && partner()) {
     if (!x.who) h += '<button class="btn" onclick="shiftGo(\'' + x.day + '\',0)">🚗 אני יוצא ביום הזה</button>';
     else if (me && x.who === me) h += '<button class="btn grey" onclick="shiftGo(\'' + x.day + '\',1)">ביטול – אני לא יוצא</button>';
+    if (me && x.who === me) h += calBtn(x);
   }
   h += '</div>';
   // כל השבוע במבט אחד
