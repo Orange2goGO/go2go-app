@@ -42,6 +42,10 @@ function logout() {
   $('app').style.display = 'none'; $('login').style.display = 'block';
 }
 
+// צפייה בלבד (השרת חוסם פעולות; כאן רק מסתירים את הכפתורים)
+function viewOnly() { return role === 'admin' && (localStorage.getItem('go2go_name') || '') === 'אבא'; }
+function partner() { return role === 'admin' && !viewOnly(); }
+
 // ---------- לשוניות ----------
 function tab(t) {
   if (t === 'att') t = 'plan'; // הנוכחות עברה למסך היום
@@ -404,6 +408,7 @@ function start() {
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
   if (role === 'sales') t = 'lead';
   if (role === 'worker' && t === 'inv') t = 'mac';
+  $('clock').style.display = viewOnly() ? 'none' : '';
   tab(t);
   if (role !== 'sales') pushBar();
 }
@@ -622,13 +627,13 @@ function drawPlan(d) {
   html += '<div class="phero"><div class="ptitle">היום · יום ' + esc(t.he) + ' ' + esc(t.date) + '</div>' + whoBadge(t);
   if (t.type === 'off') html += '<div class="small">אין היום מכונות לטפל בהן.</div>';
   t.stops.forEach(function (s) {
-    var canDo = t.type === 'owner' && role === 'admin';
+    var canDo = t.type === 'owner' && partner();
     html += '<div class="pstop' + (s.done ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b><div class="small">בערך ' + s.cups + ' כוסות</div></div>' +
       '<div class="pcr"><b>' + s.crates + '</b><span>ארגזים</span></div>' +
       (s.done ? '<span class="pdone">✔ ' + esc(s.done) + '</span>' : canDo ? '<button class="sbtn go2" onclick="homeUse(\'' + esc(s.m) + '\',\'' + t.day + '\',' + s.crates + ',\'' + esc(s.he) + '\')">מילאתי</button>' : '') + '</div>';
   });
   if (t.type === 'work') html += loadBox(t, C, true);
-  if (t.type === 'owner' && role === 'admin') {
+  if (t.type === 'owner' && partner()) {
     if (!t.who) html += '<button class="btn" onclick="shiftGo(\'' + t.day + '\',0)">🚗 אני יוצא היום</button>';
     else if (me && t.who === me) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',1)">ביטול – אני לא יוצא</button>';
   }
@@ -639,9 +644,9 @@ function drawPlan(d) {
     '<div class="hnums"><div><b>' + num(h.crates) + '</b><span>ארגזים יש</span></div><div><b class="' + (ok ? 'green' : 'red') + '">' + need + '</b><span>צריך עד הסבב הבא</span></div><div><b>' + Math.round(h.crates * C.kg) + '</b><span>ק״ג בערך</span></div></div>' +
     (need ? '<div class="small ' + (ok ? 'green' : 'red') + '" style="text-align:center">' + (ok ? '✅ מספיק עד שהעובד חוזר' : '⚠️ חסרים ' + num(need - h.crates) + ' ארגזים' + (nextWork ? ' – העובד ישאיר ביום ' + esc(nextWork.he) : '')) + '</div>' : '') +
     (h.at ? '<div class="small" style="text-align:center">עדכון אחרון: ' + esc(h.at) + ' · ' + esc(h.act) + ' · ' + esc(h.who) + '</div>' : '<div class="small" style="text-align:center">עוד לא נספר. לוחצים "ספרתי" וכותבים כמה ארגזים יש.</div>') +
-    '<div class="invbtns"><button onclick="homeBox(\'set\')">🔢 ספרתי</button>' +
+    (viewOnly() ? '' : '<div class="invbtns"><button onclick="homeBox(\'set\')">🔢 ספרתי</button>' +
     (role === 'worker' ? '<button class="add" onclick="homeBox(\'add\',' + (t.type === 'work' ? t.leave : nextWork ? nextWork.leave : 0) + ')">🏠 השארתי בבית</button>'
-      : '<button class="add" onclick="homeBox(\'add\')">➕ הגיע לבית</button><button onclick="homeBox(\'use\')">➖ לקחתי</button>') + '</div></div>';
+      : '<button class="add" onclick="homeBox(\'add\')">➕ הגיע לבית</button><button onclick="homeBox(\'use\')">➖ לקחתי</button>') + '</div>') + '</div>';
   // --- השבוע: תצוגה מקוצרת, הסידור המלא בעמוד נפרד ---
   html += weekStrip(R);
   box.innerHTML = html;
@@ -682,7 +687,7 @@ function drawWeek() {
   });
   if (x.type === 'work') h += loadBox(x, C, true);
   if (x.type === 'owner') h += '<div class="pload">סה״כ <b>' + x.crates + ' ארגזים</b> מהבית</div>';
-  if (x.type === 'owner' && role === 'admin') {
+  if (x.type === 'owner' && partner()) {
     if (!x.who) h += '<button class="btn" onclick="shiftGo(\'' + x.day + '\',0)">🚗 אני יוצא ביום הזה</button>';
     else if (me && x.who === me) h += '<button class="btn grey" onclick="shiftGo(\'' + x.day + '\',1)">ביטול – אני לא יוצא</button>';
   }
