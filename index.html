@@ -37,6 +37,7 @@ h2{font-size:18px;margin:20px 0 8px}
 .lpager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-weight:bold;color:#475569}.lpager .lb{flex:0 0 auto;padding:10px 16px}
 .finhead{background:#fff;border-radius:16px;padding:14px;margin:16px 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center}.mnav{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px}.mnav button{border:0;background:#fff7ed;border-radius:10px;width:44px;height:38px;font-size:20px;color:#9a3412}.finnums{display:flex;gap:6px;margin-top:8px}.finnums div{flex:1;background:#f8fafc;border-radius:10px;padding:6px}.finnums b{display:block;font-size:18px}.finnums span{font-size:12px;color:#64748b}.green{color:#16a34a}.ftab{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}.ftab td,.ftab th{padding:8px 6px;border-bottom:1px solid #f1f5f9;text-align:center}.ftab th{background:#fff7ed;color:#9a3412;font-size:13px}.ftab td:first-child,.ftab th:first-child{text-align:right}.exp{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:8px}.exp>div{flex:1}.exp b{font-size:16px}.exp a,.exp button{border:0;background:#f1f5f9;border-radius:8px;padding:6px 9px;font-size:16px;text-decoration:none}
 .dayck{display:flex;gap:4px;margin-bottom:8px}.dayck label{flex:1}.dayck input{display:none}.dayck span{display:block;text-align:center;padding:9px 0;border:2px solid #fed7aa;border-radius:10px;font-weight:bold;color:#7c2d12;background:#fff}.dayck input:checked+span{background:#ea580c;border-color:#ea580c;color:#fff}.r.today{background:#fff7ed}.r .rv{flex:1;text-align:left;margin:0 8px}.sbtn.go2{background:#16a34a}.sbtn.grey2{background:#94a3b8}
+.phero,.phome{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}.ptitle{font-weight:bold;font-size:17px;margin-bottom:8px;color:#334155}.pbadge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:bold;white-space:nowrap}.pbadge.blue{background:#dbeafe;color:#1e40af}.pbadge.green{background:#dcfce7;color:#166534}.pbadge.red{background:#fee2e2;color:#b91c1c}.pbadge.grey{background:#f1f5f9;color:#64748b}.pstop{display:flex;align-items:center;gap:10px;background:#fff7ed;border-radius:12px;padding:10px 12px;margin-top:8px}.pstop>div:first-child{flex:1}.pstop.done{background:#f0fdf4}.pcr{text-align:center;min-width:54px}.pcr b{display:block;font-size:24px;color:#ea580c}.pcr span{font-size:12px;color:#64748b}.pdone{color:#166534;font-weight:bold;font-size:14px}.pload{background:#eff6ff;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px;color:#1e3a8a}.pload.pbig{font-size:18px}.hnums{display:flex;gap:6px}.hnums div{flex:1;background:#f8fafc;border-radius:12px;text-align:center;padding:8px 4px}.hnums b{display:block;font-size:28px;color:#334155}.hnums span{font-size:12px;color:#64748b}.pday{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);border-right:6px solid #cbd5e1}.pday.work{border-right-color:#2563eb}.pday.owner{border-right-color:#16a34a}.pst{margin-top:6px;font-size:15px}.pst b{color:#ea580c}.pweek{background:#fffbeb;border-radius:12px;padding:12px;margin-top:12px;font-size:15px}.phelp{margin-top:16px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7}.phelp summary{font-weight:bold;color:#475569}.bars{display:flex;gap:4px;align-items:flex-end;height:100px;margin:8px 0}.bars div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.bars i{display:block;width:70%;background:#fb923c;border-radius:6px 6px 0 0;min-height:2px}.bars b{font-size:13px}.bars span{font-size:12px;color:#64748b}
 .name{font-size:18px;font-weight:bold}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cups{font-size:19px;font-weight:bold;margin-top:6px}
@@ -119,6 +120,10 @@ button:disabled{opacity:.5}
     <h2>💳 תקלות בנאייקס</h2><div class="okbox grey">עוד לא מחובר. יעבוד אחרי שנכניס את המפתח של נאייקס.</div>
   </section>
 
+  <section id="t-plan" class="tab">
+    <div id="plan">טוען...</div>
+  </section>
+
   <section id="t-inv" class="tab">
     <div id="inv">טוען...</div>
   </section>
@@ -159,6 +164,7 @@ button:disabled{opacity:.5}
 <nav>
   <button id="n-att" onclick="tab('att')"><span>⏱️</span>נוכחות</button>
   <button id="n-mac" onclick="tab('mac')"><span>🍊</span>מכונות</button>
+  <button id="n-plan" onclick="tab('plan')"><span>📅</span>סידור</button>
   <button id="n-inv" onclick="tab('inv')"><span>📦</span>מלאי</button>
   <button id="n-sales" onclick="tab('sales')" style="display:none"><span>💰</span>כספים</button>
   <button id="n-lead" onclick="tab('lead')" style="display:none"><span>📋</span>לידים</button>
@@ -166,6 +172,6 @@ button:disabled{opacity:.5}
 </nav>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=55"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>

@@ -44,12 +44,12 @@ function logout() {
 
 // ---------- לשוניות ----------
 function tab(t) {
-  ['att', 'mac', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
+  ['att', 'mac', 'plan', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
     $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
     $('n-' + x).className = x === t ? 'on' : '';
   });
   cur = t;
-  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', inv: 'מלאי', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'שעון נוכחות', mac: 'מכונות', plan: 'סידור עבודה', inv: 'מלאי', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
@@ -316,7 +316,7 @@ function draw(d) {
   $('alerts').innerHTML = (d.alerts || []).map(function (a) {
     return '<div class="alert"><b>' + esc(a.title) + '</b>' + esc(a.body) + '<div class="small">' + esc(a.at) + '</div></div>';
   }).join('') || '<div class="sub">עוד אין התראות.</div>';
-  drawInv(d); drawShifts(d); drawFin(d); drawLeads(d);
+  drawInv(d); drawShifts(d); drawPlan(d); drawFin(d); drawLeads(d);
   if (d.alerts && d.alerts.length) cfg('seen', d.alerts[0].id);
 }
 // ---------- דיפ קלין (חובה פעם בשבוע) ----------
@@ -397,7 +397,7 @@ function start() {
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
   $('l-out').style.display = role === 'sales' ? '' : 'none';
-  ['att', 'mac', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
+  ['att', 'mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' || (role === 'worker' && x === 'inv') ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || localStorage.getItem('go2go_tab') || 'mac';
   if ((t === 'sales' || t === 'lead') && role !== 'admin') t = 'mac';
@@ -603,11 +603,144 @@ function invDel(id) {
   api({ api: 'invdel', id: id }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
 }
 
-// ---------- משמרות ותגבור ----------
+// ---------- סידור עבודה + מלאי תפוזים בבית ----------
+function stopsTxt(x) { return x.stops.map(function (s) { return esc(s.he) + ' <b>' + s.crates + '</b>'; }).join(' · '); }
+function whoBadge(x) {
+  if (x.type === 'off') return '<span class="pbadge grey">אין סבב</span>';
+  if (x.type === 'work') return '<span class="pbadge blue">🚚 העובד</span>';
+  if (x.who) return '<span class="pbadge green">👤 ' + esc(x.who) + '</span>';
+  return role === 'admin' ? '<span class="pbadge red">❓ מי יוצא?</span>' : '<span class="pbadge green">👤 השותפים</span>';
+}
+function drawPlan(d) {
+  var box = $('plan'); if (!box) return;
+  var R = d.route;
+  if (!R || R.error || !R.days) { box.innerHTML = '<div class="warn">הסידור לא נטען' + (R && R.error ? ': ' + esc(R.error) : '') + '</div>'; return; }
+  var C = R.cfg, t = R.days[0], h = R.home, me = localStorage.getItem('go2go_name') || '';
+  var nextWork = R.days.filter(function (x) { return x.type === 'work' && !x.today; })[0];
+  var html = '';
+  // --- היום ---
+  html += '<div class="phero"><div class="ptitle">היום · יום ' + esc(t.he) + ' ' + esc(t.date) + '</div>' + whoBadge(t);
+  if (t.type === 'off') html += '<div class="small">אין היום מכונות לטפל בהן.</div>';
+  t.stops.forEach(function (s) {
+    var canDo = t.type === 'owner' && role === 'admin';
+    html += '<div class="pstop' + (s.done ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b><div class="small">בערך ' + s.cups + ' כוסות</div></div>' +
+      '<div class="pcr"><b>' + s.crates + '</b><span>ארגזים</span></div>' +
+      (s.done ? '<span class="pdone">✔ ' + esc(s.done) + '</span>' : canDo ? '<button class="sbtn go2" onclick="homeUse(\'' + esc(s.m) + '\',\'' + t.day + '\',' + s.crates + ',\'' + esc(s.he) + '\')">מילאתי</button>' : '') + '</div>';
+  });
+  if (t.type === 'work') html += loadBox(t, C, true);
+  if (t.type === 'owner' && role === 'admin') {
+    if (!t.who) html += '<button class="btn" onclick="shiftGo(\'' + t.day + '\',0)">🚗 אני יוצא היום</button>';
+    else if (me && t.who === me) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',1)">ביטול – אני לא יוצא</button>';
+  }
+  html += '</div>';
+  // --- מלאי בבית ---
+  var need = R.homeNeed, ok = h.crates >= need;
+  html += '<div class="phome"><div class="ptitle">🏠 תפוזים בבית</div>' +
+    '<div class="hnums"><div><b>' + num(h.crates) + '</b><span>ארגזים יש</span></div><div><b class="' + (ok ? 'green' : 'red') + '">' + need + '</b><span>צריך עד הסבב הבא</span></div><div><b>' + Math.round(h.crates * C.kg) + '</b><span>ק״ג בערך</span></div></div>' +
+    (need ? '<div class="small ' + (ok ? 'green' : 'red') + '" style="text-align:center">' + (ok ? '✅ מספיק עד שהעובד חוזר' : '⚠️ חסרים ' + num(need - h.crates) + ' ארגזים' + (nextWork ? ' – העובד ישאיר ביום ' + esc(nextWork.he) : '')) + '</div>' : '') +
+    (h.at ? '<div class="small" style="text-align:center">עדכון אחרון: ' + esc(h.at) + ' · ' + esc(h.act) + ' · ' + esc(h.who) + '</div>' : '<div class="small" style="text-align:center">עוד לא נספר. לוחצים "ספרתי" וכותבים כמה ארגזים יש.</div>') +
+    '<div class="invbtns"><button onclick="homeBox(\'set\')">🔢 ספרתי</button>' +
+    (role === 'worker' ? '<button class="add" onclick="homeBox(\'add\',' + (t.type === 'work' ? t.leave : nextWork ? nextWork.leave : 0) + ')">🏠 השארתי בבית</button>'
+      : '<button class="add" onclick="homeBox(\'add\')">➕ הגיע לבית</button><button onclick="homeBox(\'use\')">➖ לקחתי</button>') + '</div></div>';
+  // --- השבוע ---
+  html += '<div class="sect" style="margin-top:18px">📅 השבוע</div>';
+  R.days.forEach(function (x, i) {
+    if (i === 0) return;
+    html += '<div class="pday ' + x.type + '"><div class="row"><b>יום ' + esc(x.he) + ' <span class="small">' + esc(x.date) + '</span></b>' + whoBadge(x) + '</div>' +
+      (x.stops.length ? '<div class="pst">' + stopsTxt(x) + '</div>' : '') +
+      (x.type === 'work' ? loadBox(x, C, false) : x.type === 'owner' ? '<div class="small">סה״כ ' + x.crates + ' ארגזים מהבית</div>' : '') +
+      (x.type === 'owner' && role === 'admin' ? (!x.who ? '<button class="sbtn go2" style="margin-top:6px" onclick="shiftGo(\'' + x.day + '\',0)">אני יוצא</button>' : me && x.who === me ? '<button class="sbtn grey2" style="margin-top:6px" onclick="shiftGo(\'' + x.day + '\',1)">ביטול</button>' : '') : '') + '</div>';
+  });
+  if (role === 'admin') {
+    var w = R.week;
+    html += '<div class="pweek"><b>עלות העובד לשבוע:</b> ' + money(w.cost) + ' ₪ (' + w.workDays + ' ימים, ' + w.hours + ' שעות) · בחודש בערך ' + money(w.cost * 4.33) + ' ₪' +
+      '<div class="small">אתם: ' + w.ownerDays + ' ימים, ' + w.ownerStops + ' מילויים, ' + w.ownerCrates + ' ארגזים מהבית בשבוע</div></div>';
+    html += calcList(d);
+  }
+  html += '<details class="phelp"><summary>איך זה מחושב?</summary><div>' +
+    '• לכל מכונה המערכת יודעת כמה כוסות היא מוכרת בכל יום בשבוע (מהמכירות של 4 השבועות האחרונים, או מהערכה במחשבון).<br>' +
+    '• בימי העובד הוא עובר בכל המכונות. בימים שביניהם מגיעים למכונה רק אם היא תיגמר באותו יום.<br>' +
+    '• ממלאים כל מכונה במה שנמכר מאז הביקור הקודם. ארגז = ' + C.crateCups + ' כוסות (' + C.kg + ' ק״ג), ועוד ' + Math.round((C.waste - 1) * 100) + '% בלאי.<br>' +
+    '• לפני סבב, העובד יודע כמה להשאיר בבית לימים שאתם ממלאים, לפי מה שכבר יש בבית.<br>' +
+    '• אם מכונה מוכרת יותר מהרגיל ועלולה להיגמר לפני הביקור הבא – מגיעה התראה.</div></details>';
+  box.innerHTML = html;
+}
+function loadBox(x, C, big) {
+  return '<div class="pload' + (big ? ' pbig' : '') + '">🚚 לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
+    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר בבית</b>' : x.homeNeed ? ' · בבית כבר יש מספיק' : '') +
+    (role === 'admin' ? ' · כ-' + x.hours + ' שעות, ' + money(x.cost) + ' ₪' : '') + '</div></div>';
+}
+var HOME_ACT = { set: '🔢 כמה ארגזים יש בבית?', add: '➕ כמה ארגזים נוספו לבית?', use: '➖ כמה ארגזים לקחת?' };
+function homeBox(act, def, m, day, he) {
+  var h = data.route.home;
+  overlay('<div class="ovt">' + HOME_ACT[act] + '</div>' + (he ? '<div class="ovn">' + esc(he) + '</div>' : '<div class="ovn">תפוזים בבית</div>') +
+    '<div class="qty"><button onclick="qAdd(-1)">−</button><input id="q-n" type="number" inputmode="decimal" value="' + (def != null ? def : act === 'set' ? num(h.crates) : 1) + '"><button onclick="qAdd(1)">+</button></div>' +
+    '<div class="small" style="text-align:center">ארגזים · בבית עכשיו ' + num(h.crates) + '</div>' +
+    '<button class="btn" id="q-ok" onclick="homeGo(\'' + act + '\',\'' + (m || '') + '\',\'' + (day || '') + '\')">אישור</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
+}
+function homeUse(m, day, crates, he) { homeBox('use', crates, m, day, he + ' – מילאתי'); }
+function homeGo(act, m, day) {
+  var n = num($('q-n').value);
+  if (!(n >= 0) || (act !== 'set' && !(n > 0))) { toast('צריך כמות'); return; }
+  var who = myName(true); if (!who) return;
+  $('q-ok').disabled = true; $('q-ok').textContent = 'שומר...';
+  api({ api: 'home', act: act, n: n, who: who, m: m, day: day }).then(function (r) { overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); $('q-ok').disabled = false; $('q-ok').textContent = 'אישור'; });
+}
+// ---------- מחשבון מכונות (שותפים) ----------
+var SRC_HE = { sales: 'לפי המכירות', est: 'לפי הערכה', few: 'מעט נתונים', none: 'אין נתונים' };
+function calcList(d) {
+  var rs = d.rates || []; if (!rs.length) return '';
+  return '<div class="sect" style="margin-top:18px">🧮 מחשבון מכונות</div><div class="small" style="margin-bottom:6px">לוחצים על מכונה כדי לשנות הערכה או ימים. מכונה חדשה נכנסת לסידור לבד.</div>' +
+    rs.map(function (r, i) {
+      return '<div class="card tap" onclick="calcBox(' + i + ')"><div class="row"><b>' + esc(r.he) + '</b><span class="pbadge ' + (r.src === 'sales' ? 'green' : r.src === 'est' ? 'blue' : 'red') + '">' + SRC_HE[r.src] + '</span></div>' +
+        '<div class="small">' + (r.avg ? 'בערך <b>' + r.avg + '</b> כוסות ביום · מלאה מחזיקה ' + r.lasts + ' ימים' : 'צריך להכניס הערכה') + '</div>' +
+        '<div class="small">מגיעים: ' + r.visit.map(function (x) { return x + '׳'; }).join(' ') + (r.auto ? ' (אוטומטי)' : ' (ימים קבועים)') + '</div></div>';
+    }).join('');
+}
+function calcBox(i) {
+  var r = data.rates[i], C = data.route.cfg, D = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'], mx = Math.max.apply(null, r.by.concat([1]));
+  overlay('<div class="ovt">🧮 מחשבון</div><div class="ovn">' + esc(r.he) + '</div>' +
+    '<div class="bars">' + r.by.map(function (v, j) { return '<div><i style="height:' + Math.round(v / mx * 60) + 'px"></i><b>' + v + '</b><span>' + D[j] + '׳</span></div>'; }).join('') + '</div>' +
+    '<div class="small" style="text-align:center">כוסות ביום, ' + (r.src === 'est' ? 'לפי ההערכה' : 'ממוצע של ' + r.days + ' ימי מכירות') + '</div>' +
+    '<label>הערכה: כמה כוסות ביום (ריק = לפי המכירות)</label><input id="k-est" type="number" inputmode="numeric" value="' + (r.est || '') + '" placeholder="למשל 40" oninput="calcPrev()">' +
+    '<div class="small">טוב למכונה חדשה, או כשהמכונה הייתה מנותקת והמכירות האמיתיות בנייאקס. ההערכה נשארת עד שיש שבועיים של מכירות.' + (r.estAt ? ' הוזנה: ' + esc(r.estAt) : '') + '</div>' +
+    '<div id="k-prev" class="pload"></div>' +
+    '<label class="lnck"><input type="checkbox" id="k-auto"' + (r.auto ? ' checked' : '') + ' onchange="$(\'k-days\').style.display=this.checked?\'none\':\'flex\'"> ימים אוטומטיים (מומלץ)</label>' +
+    '<div class="dayck" id="k-days" style="display:' + (r.auto ? 'none' : 'flex') + '">' + D.map(function (l) { return '<label><input type="checkbox" class="k-d" value="' + l + '"' + (r.visit.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + l + '׳</span></label>'; }).join('') + '</div>' +
+    '<button class="btn" id="k-ok" onclick="calcSave(' + i + ')">שמירה ועדכון הסידור</button><button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
+  calcPrev();
+}
+function calcPrev() {
+  var C = data.route.cfg, v = +$('k-est').value, b = $('k-prev'); if (!b) return;
+  if (!(v > 0)) { b.style.display = 'none'; return; }
+  b.style.display = 'block';
+  var lasts = C.cap / v, full = Math.ceil(C.cap * C.waste / C.crateCups);
+  b.innerHTML = 'ב-' + v + ' כוסות ביום: מכונה מלאה מחזיקה <b>' + (Math.round(lasts * 10) / 10) + ' ימים</b>.<div class="small">' +
+    (lasts < 1.2 ? 'צריך לבוא כל יום, ולפעמים פעמיים.' : lasts < 2 ? 'צריך לבוא כל יום.' : lasts < 3 ? 'בערך כל יומיים.' : 'מספיק בימי העובד.') +
+    ' מילוי של יום = ' + Math.ceil(v * C.waste / C.crateCups) + ' ארגזים · מילוי מלא = ' + full + ' ארגזים.</div>';
+}
+function calcSave(i) {
+  var r = data.rates[i], auto = $('k-auto').checked;
+  var days = [].slice.call(document.querySelectorAll('.k-d:checked')).map(function (c) { return c.value; }).join(',');
+  if (!auto && !days) { toast('צריך לבחור ימים'); return; }
+  $('k-ok').disabled = true; $('k-ok').textContent = 'שומר...';
+  api({ api: 'rate', m: r.m, est: $('k-est').value, auto: auto ? 'כן' : 'לא', days: days }).then(function (x) { overlay(''); toast(x.msg); draw(x.data); })
+    .catch(function (e) { toast('שגיאה: ' + e.message); $('k-ok').disabled = false; $('k-ok').textContent = 'שמירה ועדכון הסידור'; });
+}
+
+// ---------- משמרות ותגבור (בדף המכונות: שורה קצרה שמפנה לסידור) ----------
 function drawShifts(d) {
   var box = $('shifts'); if (!box) return;
+  var R = d.route;
+  if (R && R.days && !R.error) {
+    var t = R.days[0];
+    box.innerHTML = '<div class="card tap" style="border-right-color:#2563eb" onclick="tab(\'plan\')"><div class="row"><b>📅 היום: ' + (t.type === 'off' ? 'אין סבב' : t.type === 'work' ? 'העובד בסבב' : t.who ? esc(t.who) + ' ממלא' : 'מילוי שלכם – מי יוצא?') + '</b><span class="go" style="margin:0">לסידור ›</span></div>' +
+      (t.stops.length ? '<div class="small">' + stopsTxt(t) + ' ארגזים</div>' : '') + '</div>';
+    return;
+  }
   var s = d.shifts || [];
-  if (!s.length || role === 'worker') { box.innerHTML = ''; return; } // לוח התגבורים – כרגע לא מוצג לעובד
+  if (!s.length || role === 'worker') { box.innerHTML = ''; return; }
   box.innerHTML = '<div class="sect">📅 השבוע</div><div class="rows">' + s.map(function (x) {
     var what, act = '';
     if (x.type === 'work') what = '<b>העובד</b><div class="small">' + esc((x.machines || []).join(', ')) + '</div>';
