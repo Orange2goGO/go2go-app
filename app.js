@@ -839,7 +839,7 @@ function drawInv(d) {
   var v = d.inv;
   if (!v || v.error || !v.cleans) { box.innerHTML = '<div class="warn">המחסן לא נטען' + (v && v.error ? ': ' + esc(v.error) : '') + '</div>'; return; }
   var h = '', adm = role === 'admin', loc = invLoc(), can = !viewOnly();
-  if (adm) h += '<div class="seg iseg">' + [['wh', 'שותפים'], ['wk', 'עובד'], ['tech', 'טכנולוגיה']].map(function (t) { return '<button class="' + (invTab === t[0] ? 'on' : '') + '" onclick="setInvTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (adm) h += '<div class="seg iseg">' + [['wh', 'מחסן בבית'], ['wk', 'מחסן של עובד']].map(function (t) { return '<button class="' + (invTab === t[0] ? 'on' : '') + '" onclick="setInvTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
   if (adm && invTab === 'tech') {
     h += v.items.filter(function (x) { return x.group === TECH; }).map(function (x) { return invRow(x, 'wh'); }).join('') || '<div class="none">אין פריטים.</div>';
     if (partner()) h += '<button class="btn grey" onclick="invEditBox(\'\',TECH)">הוספת פריט</button>';
