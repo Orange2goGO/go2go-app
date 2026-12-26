@@ -1262,7 +1262,7 @@ function drawWeek() {
 }
 function loadBox(x, C, big) {
   return '<div class="pload' + (big ? ' pbig' : '') + '">לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
-    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
+    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') + (x.leaveEarly ? '<div class="small">כולל ' + x.leaveEarly + ' ארגזים מראש לסבב הבא, כדי שהרכב לא יעבור ' + ((C && C.maxKg) || 400) + ' ק״ג</div>' : '') + (x.leftEarly ? '<div class="small">' + x.leftEarly + ' ארגזים כבר הושארו בסבב הקודם</div>' : '') + (x.over ? '<div class="small red">גם ככה לא נכנס ברכב: חסרים ' + x.over + ' ארגזים, שותף צריך להביא</div>' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
     (role === 'admin' ? ' · כ-' + x.hours + ' שעות, ' + money(x.cost) + ' ₪' : '') + '</div></div>';
 }
 var HOME_ACT = { set: 'כמה ארגזים יש עכשיו ' + HOME_WHERE + '?', add: 'כמה ארגזים נוספו ' + HOME_WHERE + '?', use: 'כמה ארגזים נלקחו ' + HOME_WHERE + '?' };
