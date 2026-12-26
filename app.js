@@ -714,13 +714,13 @@ function start() {
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   // גרסה פשוטה (26/12): בלי דאשבורד, ולידים רק לאיש המכירות. הקוד נשאר, אפשר להחזיר עם SIMPLE = false
   $('n-dash').style.display = role === 'admin' && !SIMPLE ? '' : 'none';
-  $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
+  $('n-lead').style.display = (role === 'admin' && !viewOnly()) || role === 'sales' ? '' : 'none'; // אבא בלי לידים (26/12)
   $('l-out').style.display = role === 'sales' ? '' : 'none';
   ['mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || (role === 'admin' ? (SIMPLE ? 'mac' : 'dash') : localStorage.getItem('go2go_tab') || 'plan');
   if ((t === 'sales' || t === 'lead' || t === 'dash') && role !== 'admin') t = 'mac';
-  if (SIMPLE && role === 'admin' && t === 'dash') t = 'mac';
+  if (SIMPLE && role === 'admin' && (t === 'dash' || (t === 'lead' && viewOnly()))) t = 'mac';
   if (role === 'sales') t = 'lead';
   $('clock').style.display = role === 'worker' ? '' : 'none'; // שעון נוכחות: רק לעובד
   tab(t);
