@@ -142,7 +142,7 @@ h2,.sect{color:var(--green)}
 /* ---- מותג: סידור השבוע ---- */
 .wcard{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;cursor:pointer}
 .wlink{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
-.wstrip{display:flex;gap:4px;margin-top:10px}
+.wstrip{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.wstrip .wd{flex:0 0 calc((100% - 24px) / 7)}
 .wd{flex:1;min-width:0;border:1px solid var(--line);background:var(--white);border-radius:12px;padding:6px 0 5px;color:var(--green);font-family:inherit}
 .wd span{display:block;font-size:12px}.wd b{display:block;font-size:17px;font-weight:800}
 .wd i{display:block;font-style:normal;font-size:11px;font-weight:700;border-radius:6px;margin:3px 3px 0;padding:1px 0}

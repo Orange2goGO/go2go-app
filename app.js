@@ -151,6 +151,7 @@ function partner() { return role === 'admin' && !viewOnly(); }
 
 // קישור להוספת יום העבודה ליומן גוגל (אירוע של יום שלם)
 function calBtn(x) {
+  if (SIMPLE) return ''; // בלי כפתור יומן (בקשת המשתמש 26/12)
   var d = x.day.replace(/-/g, ''), n = new Date(x.day + 'T12:00:00'); n.setDate(n.getDate() + 1);
   var d2 = n.getFullYear() + ('0' + (n.getMonth() + 1)).slice(-2) + ('0' + n.getDate()).slice(-2);
   var what = x.stops.map(function (s) { return s.he + ' – ' + s.crates + ' ארגזים'; }).join('\n');
@@ -1148,7 +1149,7 @@ function drawPlan(d) {
     '<div class="small">' + (t.type === 'owner' ? 'היום השותפים ממלאים.' : 'היום אין מילוי.') + '</div>' + loadBox(nextWork, C, true) + stopsHtml(nextWork, false) + calBtn(nextWork) + '</div>';
   else html += '<div class="phero"><div class="row"><div class="ptitle" style="margin:0">מילוי היום</div>' + whoBadge(t) + '</div>' +
     (t.type === 'off' ? '<div class="small">אין היום מכונות למלא.</div>' : (began ? '' : load) + todayHtml(t, can));
-  if (t.type === 'work' && role === 'worker' && !began) html += calBtn(t);
+  if (t.type === 'work' && role === 'worker' && !began && !SIMPLE) html += calBtn(t);
   if (t.type === 'owner' && partner()) {
     if (!t.who) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',0)">אני ממלא היום</button>';
     else if (me && t.who === me) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',1)">ביטול, אני לא ממלא היום</button>';
@@ -1212,7 +1213,7 @@ function wkDays(R, sel, fn) {
   }).join('') + '</div>';
 }
 function weekStrip(R) {
-  return '<div class="wcard" onclick="openWeek(1)"><div class="row"><div class="ptitle" style="margin:0">סידור השבוע</div><span class="wlink">לסידור המלא ›</span></div>' +
+  return '<div class="wcard" onclick="openWeek(1)"><div class="row"><div class="ptitle" style="margin:0">סידור לשבועיים</div><span class="wlink">לסידור המלא ›</span></div>' +
     wkDays(R, -1, 'openWeek') + '</div>';
 }
 function openWeek(i) { wkI = i; if (!wkOpen) history.pushState({ wk: 1 }, ''); drawWeek(); window.scrollTo(0, 0); }
@@ -1237,7 +1238,7 @@ function drawWeek() {
   if (x.type === 'owner' && partner()) {
     if (!x.who) h += '<button class="btn" onclick="shiftGo(\'' + x.day + '\',0)">אני ממלא ביום הזה</button>';
     else if (me && x.who === me) h += '<button class="btn grey" onclick="shiftGo(\'' + x.day + '\',1)">ביטול, אני לא ממלא</button>';
-    if (me && x.who === me) h += calBtn(x);
+    if (me && x.who === me && !SIMPLE) h += calBtn(x);
   }
   h += '</div>';
   // כל השבוע במבט אחד
@@ -1261,7 +1262,7 @@ function drawWeek() {
 }
 function loadBox(x, C, big) {
   return '<div class="pload' + (big ? ' pbig' : '') + '">לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
-    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
+    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
     (role === 'admin' ? ' · כ-' + x.hours + ' שעות, ' + money(x.cost) + ' ₪' : '') + '</div></div>';
 }
 var HOME_ACT = { set: 'כמה ארגזים יש עכשיו ' + HOME_WHERE + '?', add: 'כמה ארגזים נוספו ' + HOME_WHERE + '?', use: 'כמה ארגזים נלקחו ' + HOME_WHERE + '?' };
