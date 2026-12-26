@@ -980,7 +980,10 @@ function stopsTxt(x) { return x.stops.map(function (s) { return esc(s.he) + ' <b
 function whoBadge(x) {
   if (x.type === 'off') return '<span class="pbadge grey">אין מילוי</span>';
   if (x.type === 'work') return '<span class="pbadge blue">העובד ממלא</span>';
-  return x.who ? '<span class="pbadge green">' + esc(x.who) + ' ממלא</span>' : '<span class="pbadge red">אף שותף עוד לא לקח</span>';
+  if (x.who) return '<span class="pbadge green">' + esc(x.who) + ' ממלא</span>';
+  if (x.today && x.stops && x.stops.length && x.stops.every(stopState)) return '<span class="pbadge green">הכול טופל היום</span>'; // טיפלו בלי לקחת את היום מראש
+  if (x.today && x.stops && x.stops.some(stopState)) return '<span class="pbadge green">בטיפול</span>';
+  return '<span class="pbadge red">אף שותף עוד לא לקח</span>';
 }
 // רשימת המכונות למילוי. כשיש הרבה מכונות היא מתחלקת למסלולים לפי אזור
 function stopRow(s, x, btn, k) {
@@ -1337,13 +1340,21 @@ function calcSave(i) {
 
 function shiftGo(day, drop) {
   var who = myName(true); if (!who) return;
-  if (drop) { ask({ t: 'לבטל את המילוי שלך?', s: 'היום יחזור להיות פנוי, והשותפים יקבלו הודעה.', ok: 'לבטל אותו', no: 'להשאיר' }).then(function (y) { if (y) shiftSend(day, who, 1); }); return; }
+  if (drop) { ask({ t: 'לבטל את המילוי שלך?', s: 'היום יחזור להיות פנוי.', ok: 'לבטל אותו', no: 'להשאיר' }).then(function (y) { if (y) shiftSend(day, who, 1); }); return; }
   shiftSend(day, who, 0);
 }
+// מיד על המסך, והשמירה בשרת ברקע. אם נכשלה, חוזרים למה שהיה
+function shiftWho(day, w) {
+  var old = '';
+  ((data && data.route && data.route.days) || []).forEach(function (x) { if (x.day === day) { old = x.who || ''; x.who = w; } });
+  ((data && data.shifts) || []).forEach(function (x) { if (x.day === day) x.who = w; });
+  return old;
+}
 function shiftSend(day, who, drop) {
-  toast('שומר...');
-  api({ api: 'shift', day: day, who: who, drop: drop ? '1' : '' }).then(function (r) { toast(r.msg); draw(r.data); })
-    .catch(function (e) { toast('שגיאה: ' + e.message); });
+  var old = shiftWho(day, drop ? '' : who); draw(data);
+  toast(drop ? 'בוטל. היום פנוי' : 'נרשם: ' + who + ' ממלא');
+  api({ api: 'shift', day: day, who: who, drop: drop ? '1' : '' }).then(function (r) { if (r && r.data) draw(r.data); })
+    .catch(function (e) { shiftWho(day, old); draw(data); toast('לא נשמר: ' + e.message); });
 }
 
 // ---------- כספים: הכנסות, הוצאות, חשבוניות ----------
