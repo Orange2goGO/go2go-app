@@ -1159,16 +1159,18 @@ function drawPlan(d) {
   var nextWork = R.days.filter(function (x) { return x.type === 'work' && !x.today; })[0];
   // --- מילוי היום ---
   var mineNext = role === 'worker' && t.type !== 'work' && nextWork; // לעובד ביום שהוא לא עובד: הסבב הבא שלו
+  var allDone = !mineNext && t.type !== 'off' && t.stops.length && t.stops.every(stopState);
   if (mineNext) html += '<div class="phero"><div class="row"><div class="ptitle" style="margin:0">הסבב הבא שלך</div><span class="pbadge blue">יום ' + esc(nextWork.he) + ' ' + esc(nextWork.date) + '</span></div>' +
     '<div class="small">' + (t.type === 'owner' ? 'היום השותפים ממלאים.' : 'היום אין מילוי.') + '</div>' + loadBox(nextWork, C, true) + stopsHtml(nextWork, false) + calBtn(nextWork) + '</div>';
+  else if (allDone) html += '<details class="phero"><summary><div class="ptitle" style="margin:0">מילוי היום</div>' + whoBadge(t) + '</summary>' + todayHtml(t, can); // הכול טופל: סגור, לחיצה פותחת
   else html += '<div class="phero"><div class="row"><div class="ptitle" style="margin:0">מילוי היום</div>' + whoBadge(t) + '</div>' +
     (t.type === 'off' ? '<div class="small">אין היום מכונות למלא.</div>' : (began ? '' : load) + todayHtml(t, can));
   if (t.type === 'work' && role === 'worker' && !began && !SIMPLE) html += calBtn(t);
-  if (t.type === 'owner' && partner()) {
+  if (t.type === 'owner' && partner() && !allDone) {
     if (!t.who) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',0)">אני ממלא היום</button>';
     else if (me && t.who === me) html += '<button class="btn grey" onclick="shiftGo(\'' + t.day + '\',1)">ביטול, אני לא ממלא היום</button>';
   }
-  if (!mineNext) html += '</div>';
+  if (!mineNext) html += allDone ? '</details>' : '</div>';
   // --- תפוזים בבית ---
   var need = R.homeNeed, ok = h.crates >= need, by = nextWork ? ' עד שהעובד מגיע ביום ' + esc(nextWork.he) : '';
   if (SIMPLE && role !== 'worker') { /* התפוזים של השותפים מופיעים רק במחסן */ }
@@ -1221,7 +1223,7 @@ function missLine(v, per) {
 var wkI = 1, wkOpen = false;
 function wkWho(x) { if (x.type === 'work') return x.who ? esc(String(x.who).split(' ')[0]) : 'עובד'; if (x.type === 'owner') return x.who ? esc(String(x.who).split(' ')[0]) : 'חסר'; return '–'; }
 function wkDays(R, sel, fn) {
-  return '<div class="wstrip">' + R.days.map(function (x, i) {
+  return '<div class="wstrip">' + R.days.slice(0, 7).map(function (x, i) { // הפס: 7 ימים. הרשימה המלאה: שבועיים, כדי שאפשר לקחת גם את השבת הבאה
     return '<button class="wd ' + x.type + (x.type === 'owner' && !x.who ? ' nowho' : '') + (x.today ? ' today' : '') + (i === sel ? ' sel' : '') + '" onclick="event.stopPropagation();' + fn + '(' + i + ')">' +
       '<span>' + esc(String(x.he).replace('׳', '')) + '</span><b' + (x.type === 'owner' && !x.who ? ' class="nowho"' : '') + '>' + esc(String(x.date).split('/')[0]) + '</b><i>' + wkWho(x) + '</i></button>';
   }).join('') + '</div>';
@@ -1256,7 +1258,7 @@ function drawWeek() {
   }
   h += '</div>';
   // כל השבוע במבט אחד
-  h += '<div class="sect" style="margin-top:18px">כל השבוע</div><div class="wlist">' + R.days.map(function (y, i) {
+  h += '<div class="sect" style="margin-top:18px">שבועיים קדימה</div><div class="wlist">' + R.days.map(function (y, i) {
     return '<button class="wrow' + (i === wkI ? ' sel' : '') + '" onclick="wkSel(' + i + ');window.scrollTo(0,0)"><span><b>יום ' + esc(y.he) + '</b> <span class="small">' + esc(y.date) + '</span></span>' +
       '<span class="wr2">' + (y.stops.length ? y.stops.length + ' מכונות · ' + y.crates + ' ארגזים' : 'אין סבב') + '</span>' + whoBadge(y) + '</button>';
   }).join('') + '</div>';
