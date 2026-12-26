@@ -980,7 +980,7 @@ function stopsTxt(x) { return x.stops.map(function (s) { return esc(s.he) + ' <b
 function whoBadge(x) {
   if (x.type === 'off') return '<span class="pbadge grey">אין מילוי</span>';
   if (x.type === 'work') return '<span class="pbadge blue">העובד ממלא</span>';
-  return x.who ? '<span class="pbadge green">' + esc(x.who) + ' ממלא</span>' : '<span class="pbadge grey">מילוי של השותפים</span>';
+  return x.who ? '<span class="pbadge green">' + esc(x.who) + ' ממלא</span>' : '<span class="pbadge red">אף שותף עוד לא לקח</span>';
 }
 // רשימת המכונות למילוי. כשיש הרבה מכונות היא מתחלקת למסלולים לפי אזור
 function stopRow(s, x, btn, k) {
@@ -1215,15 +1215,15 @@ function missLine(v, per) {
 }
 // ---------- סידור השבוע: פס ימים קצר במסך המילוי, ועמוד מלא נפרד ----------
 var wkI = 1, wkOpen = false;
-function wkWho(x) { if (x.type === 'work') return x.who ? esc(String(x.who).split(' ')[0]) : 'עובד'; if (x.type === 'owner') return x.who ? esc(String(x.who).split(' ')[0]) : 'שותף'; return '–'; }
+function wkWho(x) { if (x.type === 'work') return x.who ? esc(String(x.who).split(' ')[0]) : 'עובד'; if (x.type === 'owner') return x.who ? esc(String(x.who).split(' ')[0]) : 'חסר'; return '–'; }
 function wkDays(R, sel, fn) {
   return '<div class="wstrip">' + R.days.map(function (x, i) {
-    return '<button class="wd ' + x.type + (x.today ? ' today' : '') + (i === sel ? ' sel' : '') + '" onclick="event.stopPropagation();' + fn + '(' + i + ')">' +
-      '<span>' + esc(String(x.he).replace('׳', '')) + '</span><b>' + esc(String(x.date).split('/')[0]) + '</b><i>' + wkWho(x) + '</i></button>';
+    return '<button class="wd ' + x.type + (x.type === 'owner' && !x.who ? ' nowho' : '') + (x.today ? ' today' : '') + (i === sel ? ' sel' : '') + '" onclick="event.stopPropagation();' + fn + '(' + i + ')">' +
+      '<span>' + esc(String(x.he).replace('׳', '')) + '</span><b' + (x.type === 'owner' && !x.who ? ' class="nowho"' : '') + '>' + esc(String(x.date).split('/')[0]) + '</b><i>' + wkWho(x) + '</i></button>';
   }).join('') + '</div>';
 }
 function weekStrip(R) {
-  return '<div class="wcard" onclick="openWeek(1)"><div class="row"><div class="ptitle" style="margin:0">סידור לשבועיים</div><span class="wlink">לסידור המלא ›</span></div>' +
+  return '<div class="wcard" onclick="openWeek(1)"><div class="row"><div class="ptitle" style="margin:0">סידור השבוע</div><span class="wlink">לסידור המלא ›</span></div>' +
     wkDays(R, -1, 'openWeek') + '</div>';
 }
 function openWeek(i) { wkI = i; if (!wkOpen) history.pushState({ wk: 1 }, ''); drawWeek(); window.scrollTo(0, 0); }
