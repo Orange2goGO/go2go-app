@@ -987,6 +987,7 @@ function stopRow(s, x, btn, k) {
   var st = x.today ? stopState(s) : s.done, v = vGet();
   return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
     (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '<a class="mwz" href="' + wazeUrl(mBy(s.m) || s) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') +
+    (btn && SIMPLE && !st ? '<button class="sbtn go2" data-m="' + esc(s.m) + '" onclick="markDone(this)">טיפלתי</button>' : '') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
 }
 // מה מצב המכונה בסבב של היום. ריק = עוד לא היו שם
@@ -1009,7 +1010,7 @@ function todayHtml(t, can) {
   h += '<div class="vnext"><small>' + (open ? 'ביקור פתוח' : n ? 'המכונה הבאה' : 'מתחילים כאן') + '</small><div class="row"><b class="vn">' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
     (x.addr ? '<div class="small">' + esc(x.addr) + '</div>' : '') + is.slice(0, 2).map(function (o) { return '<div class="vis">' + ic(o.i) + esc(o.t) + '</div>'; }).join('') +
     ((x.tasks || []).length ? '<div class="vis">' + ic('list') + (x.tasks.length === 1 ? 'משימה: ' + esc(x.tasks[0].t) : x.tasks.length + ' משימות') + '</div>' : '') +
-    '<div class="macts"><a class="mb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a>' + (SIMPLE ? '' : '<button class="mb on" onclick="openVisit(\'' + esc(s.m) + '\')">' + (open ? 'להמשיך' : 'הגעתי') + '</button>') + '</div></div>';
+    '<div class="macts"><a class="mb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a>' + (SIMPLE ? '<button class="mb on" data-m="' + esc(s.m) + '" onclick="markDone(this)">' + ic('ok') + ' טיפלתי בה</button>' : '<button class="mb on" onclick="openVisit(\'' + esc(s.m) + '\')">' + (open ? 'להמשיך' : 'הגעתי') + '</button>') + '</div></div>';
   var rest = Object.assign({}, t, { stops: S.filter(function (y) { return y !== s; }) });
   return h + (rest.stops.length ? stopsHtml(rest, true) : '');
 }
@@ -1423,7 +1424,7 @@ function drawFinSimple(d, box) { // כספים פשוט (בקשת המשתמש 2
     return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
       '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
       (x.url ? '<a href="' + esc(x.url) + '" target="_blank" aria-label="פתיחת החשבונית">' + ic('note') + '</a>' : '') +
-      (partner() ? '<button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
+      (partner() ? '<button aria-label="עריכה" onclick="expEditBox(\'' + esc(x.id) + '\')">ערוך</button><button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
   }).join('');
   if (ff && ff.folder) h += '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(ff.folder) + '" target="_blank">תיקיית החשבוניות</a>';
   box.innerHTML = h;
@@ -1457,12 +1458,12 @@ function drawFin(d) {
     }).join('') + '</div>';
   h += '<div class="sect">לפי יום</div><div class="finhead">' + dayBars(v, wk) + '</div>';
   h += '<div class="sect">לפי מכונה</div>' + mTable(v, !wk && v.x);
-  if (partner()) h += '<button class="btn" onclick="expBox()">הוספת הוצאה או חשבונית</button><div class="small" style="text-align:center">הוצאות לא נכנסות לבד. מצלמים חשבונית ושומרים.</div>';
+  if (partner()) h += '<button class="btn" onclick="expBox()">הוספת הוצאה או חשבונית</button><div class="small" style="text-align:center">חשבוניות שמגיעות למייל נכנסות לבד. קבלת נייר מצלמים ושומרים כאן.</div>';
   if (!wk) h += '<div class="sect">הוצאות החודש (' + f.items.length + ')</div>' + (f.items.map(function (x) {
     return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
       '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + ' · ' + esc(x.cat) + ' · ' + esc(x.machine) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
       (x.url ? '<a href="' + esc(x.url) + '" target="_blank" aria-label="פתיחת החשבונית">' + ic('note') + '</a>' : '<span class="small">אין קובץ</span>') +
-      (partner() ? '<button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
+      (partner() ? '<button aria-label="עריכה" onclick="expEditBox(\'' + esc(x.id) + '\')">ערוך</button><button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
   }).join('') || '<div class="none">אין הוצאות בחודש הזה.</div>') +
     '<div class="grid" style="margin-top:12px">' + (f.folder ? '<a class="btn grey" style="text-align:center;text-decoration:none" href="' + esc(f.folder) + '" target="_blank">תיקיית החשבוניות</a>' : '') +
     '<button class="btn grey" onclick="cpaBox()">סיכום לרואה החשבון</button></div>';
@@ -1540,6 +1541,24 @@ function expDel(id) {
     toast('מוחק...');
     api({ api: 'expdel', id: id, month: finCache.month }).then(function (r) { finCache = r.data.fin; toast(r.msg); draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
   });
+}
+// עריכת הוצאה: בעיקר להשלים סכום לחשבונית שנכנסה לבד מהמייל
+function expEditBox(id) {
+  var f = finCache, x = f && f.items.filter(function (i) { return i.id === id; })[0]; if (!x) return;
+  overlay('<div class="ovn">עריכת הוצאה</div>' +
+    '<label>סכום ₪</label><input id="e-amt" type="number" inputmode="decimal" value="' + (x.amount > 0 ? x.amount : '') + '" placeholder="למשל 350">' +
+    '<label>ספק</label><input id="e-ven" value="' + esc(x.vendor) + '">' +
+    '<div class="row2"><div style="flex:1"><label>תאריך</label><input id="e-date" type="date" value="' + esc(x.date) + '"></div>' +
+    '<div style="flex:1"><label>קטגוריה</label><select id="e-cat">' + f.catList.map(function (c) { return '<option' + (c === x.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div></div>' +
+    '<button class="btn" id="e-save" onclick="expEditSave(\'' + esc(id) + '\')">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
+}
+function expEditSave(id) {
+  var p = { api: 'expedit', id: id, amount: $('e-amt').value, vendor: $('e-ven').value.trim(), date: $('e-date').value, cat: $('e-cat').value, month: finCache.month };
+  if (!(parseFloat(p.amount) > 0)) { toast('צריך סכום'); return; }
+  if (!p.vendor) { toast('צריך ספק'); return; }
+  $('e-save').disabled = true; toast('שומר...');
+  api(p).then(function (r) { finCache = r.data.fin; overlay(''); toast(r.msg); draw(r.data); })
+    .catch(function (e) { $('e-save').disabled = false; toast('שגיאה: ' + e.message); });
 }
 function cpaBox() {
   var f = finCache, cats = Object.keys(f.cats);
@@ -1724,4 +1743,15 @@ function dueSave(id, st) {
   if (!d) { toast('צריך לבחור תאריך'); return; }
   overlay('');
   leadSet(id, st, n, d + (t ? ' ' + t : ''));
+}
+// מצב פשוט: כפתור אחד לסמן שטיפלו במכונה היום, כשהמילוי לא זוהה לבד (למשל לא עדכנו מלאי במכונה)
+function markDone(b) {
+  var m = b.getAttribute('data-m'), x = mBy(m) || { name: m }, who = myName(true); if (!who) return;
+  ask({ t: 'לסמן שטיפלו בה היום?', s: (x.he || m) + '\nאם מילאת תפוזים, חשוב גם לעדכן את המלאי במכונה.', ok: 'כן, טיפלתי', no: 'ביטול' }).then(function (y) {
+    if (!y) return;
+    b.disabled = true;
+    act({ api: 'visit', m: m, who: who, from: Date.now(), at: Date.now(), fill: '1', crates: 0 })
+      .then(function (r) { toast(r.msg); draw(r.data || data); })
+      .catch(function (e) { b.disabled = false; toast('לא נשמר: ' + e.message); });
+  });
 }
