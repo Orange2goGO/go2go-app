@@ -1405,34 +1405,27 @@ function mTable(v, exp) {
   }).join('') + '</table>';
 }
 // כספים בגרסה הפשוטה: רק מכירות יומיות (כוסות והכנסות), בלי שבוע וחודש
-function drawFinSimple(d, box) {
+function drawFinSimple(d, box) { // כספים פשוט (בקשת המשתמש 26/12): רק היום, וחשבוניות
   var S = d.salesV;
   if (!S || !S.days) { box.innerHTML = '<div class="warn">הנתונים לא נטענו</div>'; return; }
-  finList = sumV(d, 0, 20); // לכפתור "להשלים"
-  var h = '<div class="small" style="text-align:center;margin-bottom:8px">המכירות מגיעות מהמערכת הסינית של המכונות. כשמכונה לא מחוברת לאינטרנט, המכירות שלה לא מגיעות, והיום מסומן "חסר".</div>';
-  for (var i = 20; i >= 7; i--) {
-    var v = sumV(d, i, i), k = S.days[i], miss = v.miss.length > 0;
-    var open = i === 20 ? ' open' : '';
-    h += '<details class="finhead fday"' + open + ' style="margin:0 0 8px;text-align:right"><summary class="row"><b>' + (i === 20 ? 'היום' : i === 19 ? 'אתמול' : 'יום ' + DAYS[new Date(k + 'T12:00:00').getDay()] + '׳ ' + dm(k)) + '</b>' +
-      '<span><b>' + cupTxt(v.c) + '</b> · ' + nis(v.a) + (miss ? '<div class="small">חסר: ' + v.miss.map(function (m) { return esc(m.he); }).join(', ') + '</div>' : '') + '</span></summary>' +
-      v.m.map(function (m) {
-        return '<div class="row trow"><span>' + esc(m.he) + '</span><span>' + (m.miss.length && !m.c ? 'אין נתונים, לא הייתה מחוברת' : cupTxt(m.c) + ' · ' + nis(m.a) + (m.miss.length ? ' (חלקי)' : '')) + '</span></div>';
-      }).join('') + '</details>';
-  }
-  if (finList.miss.length && partner()) h += '<div class="sect">להשלים ימים חסרים לפי נייאקס</div>' + finList.miss.map(function (m) {
-    return '<div class="mline"><div><b>' + esc(m.he) + '</b><div class="small">' + (m.miss.length > 4 ? m.miss.length + ' ימים' : m.miss.map(dm).join(', ')) + '</div></div><button class="mb" onclick="naxBox(\'' + esc(m.n) + '\')">להשלים</button></div>';
-  }).join('');
-  // חשבוניות (בקשת המשתמש 26/12)
+  var v = sumV(d, 20, 20);
+  var h = '<div class="phome"><div class="ptitle">היום</div>' +
+    '<div class="hnums"><div><b>' + num(v.c) + '</b><span>כוסות</span></div><div><b>' + nis(v.a) + '</b><span>הכנסות</span></div></div>' +
+    v.m.map(function (m) {
+      return '<div class="row trow"><span>' + esc(m.he) + '</span><span>' + (m.miss.length && !m.c ? 'אין נתונים' : cupTxt(m.c) + ' · ' + nis(m.a)) + '</span></div>';
+    }).join('') +
+    (v.miss.length ? '<div class="small" style="margin-top:6px">מכונה מנותקת לא שולחת מכירות, אז המספר שלה חסר.</div>' : '') + '</div>';
+  // חשבוניות
   if (d.fin && !d.fin.error) finCache = d.fin;
   var ff = finCache;
-  h += '<div class="sect">חשבוניות</div>';
-  if (partner()) h += '<button class="btn" onclick="expBox()">העלאת חשבונית</button>';
-  if (ff && ff.items) h += ff.items.map(function (x) {
+  if (partner()) h += '<button class="btn" onclick="expBox()">' + ic('note') + ' העלאת חשבונית</button>';
+  if (ff && ff.items && ff.items.length) h += '<div class="sect">חשבוניות החודש</div>' + ff.items.map(function (x) {
     return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
       '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
       (x.url ? '<a href="' + esc(x.url) + '" target="_blank" aria-label="פתיחת החשבונית">' + ic('note') + '</a>' : '') +
       (partner() ? '<button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
-  }).join('') + (ff.folder ? '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(ff.folder) + '" target="_blank">תיקיית החשבוניות</a>' : '');
+  }).join('');
+  if (ff && ff.folder) h += '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(ff.folder) + '" target="_blank">תיקיית החשבוניות</a>';
   box.innerHTML = h;
 }
 function drawFin(d) {
