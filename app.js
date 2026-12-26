@@ -420,7 +420,7 @@ function issues(x, d) {
   return out.sort(function (a, b) { return a.p - b.p; });
 }
 function whenTxt(ts) { // מתי המכונה תתרוקן
-  if (!ts) return '';
+  if (!ts || SIMPLE) return ''; // בלי "יספיק עד" מתחת למכונה (בקשת המשתמש 26/12)
   var a = new Date(), b = new Date(ts); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
   var n = Math.round((b - a) / 864e5);
   return n <= 0 ? 'יספיק עד היום' : n === 1 ? 'יספיק עד מחר' : n < 7 ? 'יספיק עד יום ' + DAYS[b.getDay()] + '׳' : 'יספיק ליותר משבוע';
@@ -428,14 +428,14 @@ function whenTxt(ts) { // מתי המכונה תתרוקן
 function cupsBar(x) {
   var c = cupsOf(x);
   if (!c) return '<div class="mcups"><span>' + ic('cup') + '</span><b>לא ידוע כמה כוסות יש</b></div>';
-  return '<div class="mcups">' + ic('cup') + '<b>' + (c.est ? 'בערך ' : '') + c.n + '</b><span>כוסות מתוך 75' + (x.empty && c.n > 10 ? ' · ' + whenTxt(x.empty) : '') + '</span>' +
+  return '<div class="mcups">' + ic('cup') + '<b>' + (c.est ? 'בערך ' : '') + c.n + '</b><span>כוסות מתוך 75' + (x.empty && c.n > 10 && !SIMPLE ? ' · ' + whenTxt(x.empty) : '') + '</span>' +
     '<div class="bar"><i style="width:' + Math.min(100, Math.round(c.n / 75 * 100)) + '%"' + (c.n <= 10 ? ' class="lo"' : '') + '></i></div></div>' +
     (c.est ? '<div class="small">המכונה מנותקת, אז המספר מחושב לפי ' + (x.est.by === 'pay' ? 'העסקאות במסופון' : 'קצב המכירות הרגיל שלה') + '.</div>' : '');
 }
 // שורה קצרה למכונה תקינה
 function macRow(x, i) {
   var c = cupsOf(x);
-  return '<div class="mrow" onclick="showM(' + i + ')"><div class="mr1"><button class="mname">' + esc(x.he || x.name) + '</button><div class="small">' + (c ? c.n + ' כוסות' + (x.empty ? ' · ' + whenTxt(x.empty) : '') : 'לא ידוע כמה כוסות יש') + '</div>' + (x.seen ? '<div class="small">' + seenTxt(x) + '</div>' : '') + '</div>' + dots(x) +
+  return '<div class="mrow" onclick="showM(' + i + ')"><div class="mr1"><button class="mname">' + esc(x.he || x.name) + '</button><div class="small">' + (c ? c.n + ' כוסות' + (x.empty && !SIMPLE ? ' · ' + whenTxt(x.empty) : '') : 'לא ידוע כמה כוסות יש') + '</div>' + (x.seen ? '<div class="small">' + seenTxt(x) + '</div>' : '') + '</div>' + dots(x) +
     '<a class="mwz" href="' + wazeUrl(x) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז" onclick="event.stopPropagation()">' + ic('car') + '</a></div>';
 }
 function seenTxt(x) { return x.seen ? 'עדיין מנותקת, טופלה היום (' + esc(x.seen) + ')' : ''; }
@@ -1413,6 +1413,17 @@ function drawFinSimple(d, box) {
   if (finList.miss.length && partner()) h += '<div class="sect">להשלים ימים חסרים לפי נייאקס</div>' + finList.miss.map(function (m) {
     return '<div class="mline"><div><b>' + esc(m.he) + '</b><div class="small">' + (m.miss.length > 4 ? m.miss.length + ' ימים' : m.miss.map(dm).join(', ')) + '</div></div><button class="mb" onclick="naxBox(\'' + esc(m.n) + '\')">להשלים</button></div>';
   }).join('');
+  // חשבוניות (בקשת המשתמש 26/12)
+  if (d.fin && !d.fin.error) finCache = d.fin;
+  var ff = finCache;
+  h += '<div class="sect">חשבוניות</div>';
+  if (partner()) h += '<button class="btn" onclick="expBox()">העלאת חשבונית</button>';
+  if (ff && ff.items) h += ff.items.map(function (x) {
+    return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
+      '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
+      (x.url ? '<a href="' + esc(x.url) + '" target="_blank" aria-label="פתיחת החשבונית">' + ic('note') + '</a>' : '') +
+      (partner() ? '<button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
+  }).join('') + (ff.folder ? '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(ff.folder) + '" target="_blank">תיקיית החשבוניות</a>' : '');
   box.innerHTML = h;
 }
 function drawFin(d) {
