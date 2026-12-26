@@ -974,10 +974,10 @@ function whoBadge(x) {
   return x.who ? '<span class="pbadge green">' + esc(x.who) + ' ממלא</span>' : '<span class="pbadge grey">מילוי של השותפים</span>';
 }
 // רשימת המכונות למילוי. כשיש הרבה מכונות היא מתחלקת למסלולים לפי אזור
-function stopRow(s, x, btn) {
+function stopRow(s, x, btn, k) {
   var st = x.today ? stopState(s) : s.done, v = vGet();
-  return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b>' + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
-    (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '') +
+  return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
+    (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '<a class="mwz" href="' + wazeUrl(mBy(s.m) || s) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
 }
 // מה מצב המכונה בסבב של היום. ריק = עוד לא היו שם
@@ -1130,8 +1130,9 @@ function taskDone(m, id) {
 }
 function stopsHtml(x, btn) {
   var R = x.routes || [];
-  if (R.length < 2) return x.stops.map(function (s) { return stopRow(s, x, btn); }).join('');
-  return R.map(function (r, i) {
+  var st0 = x.type === 'work' && data && data.route && data.route.start ? '<div class="pstop"><div><b>' + esc(data.route.start.he) + '</b><div class="small">לוקחים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>' : '';
+  if (R.length < 2) return st0 + x.stops.map(function (s, i) { return stopRow(s, x, btn, i + 1); }).join('');
+  return st0 + R.map(function (r, i) {
     var st = x.stops.filter(function (s) { return r.stops.indexOf(s.m) >= 0; });
     return '<details class="rt"' + (i ? '' : ' open') + '><summary><b>מסלול ' + (i + 1) + '</b><span>' + r.areas.map(esc).join(', ') + '</span><i>' + r.stops.length + ' מכונות · ' + r.crates + ' ארגזים · ' + r.hours + ' שעות</i></summary>' + st.map(function (s) { return stopRow(s, x, btn); }).join('') + '</details>';
   }).join('');
@@ -1262,7 +1263,7 @@ function drawWeek() {
 }
 function loadBox(x, C, big) {
   return '<div class="pload' + (big ? ' pbig' : '') + '">לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
-    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') + (x.leaveEarly ? '<div class="small">כולל ' + x.leaveEarly + ' ארגזים מראש לסבב הבא, כדי שהרכב לא יעבור ' + ((C && C.maxKg) || 400) + ' ק״ג</div>' : '') + (x.leftEarly ? '<div class="small">' + x.leftEarly + ' ארגזים כבר הושארו בסבב הקודם</div>' : '') + (x.over ? '<div class="small red">גם ככה לא נכנס ברכב: חסרים ' + x.over + ' ארגזים, שותף צריך להביא</div>' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
+    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') + (x.over ? '<div class="small red">גם ככה לא נכנס ברכב: חסרים ' + x.over + ' ארגזים, שותף צריך להביא</div>' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
     (role === 'admin' ? ' · כ-' + x.hours + ' שעות, ' + money(x.cost) + ' ₪' : '') + '</div></div>';
 }
 var HOME_ACT = { set: 'כמה ארגזים יש עכשיו ' + HOME_WHERE + '?', add: 'כמה ארגזים נוספו ' + HOME_WHERE + '?', use: 'כמה ארגזים נלקחו ' + HOME_WHERE + '?' };
