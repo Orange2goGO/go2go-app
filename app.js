@@ -414,7 +414,7 @@ function issues(x, d) {
   if (!noPower(x) && (x.pay === 'off' || x.pay === 'fault')) out.push({ i: 'card', t: x.pay === 'off' ? 'מסופון האשראי מנותק' : 'תקלה במסופון האשראי', a: 'כנראה אי אפשר לשלם באשראי. לבדוק את המסופון במקום.' });
   if (netOf(x).on && badStock(x.cups)) out.push({ i: 'cup', t: 'המלאי במכונה לא תקין', a: 'לעדכן את מספר הכוסות על מסך המכונה.' });
   else if (c && c.n <= 10) out.push({ i: 'cup', t: c.est ? 'כנראה נשארו רק ' + c.n + ' כוסות' : c.n ? 'נשארו רק ' + c.n + ' כוסות' : 'נגמרו הכוסות', a: 'למלא בהקדם.' });
-  else if (x.run && !SIMPLE) out.push({ i: 'cup', t: 'תיגמר לפני הביקור ביום ' + x.run.day, a: 'יש ' + (c && c.est ? 'בערך ' : '') + x.run.left + ' כוסות, ועד הביקור צפויות להימכר בערך ' + x.run.exp + (x.run.parts && x.run.parts.length > 1 ? ' (' + x.run.parts.join(', ') + ')' : '') + '. למלא לפני.' });
+  else if (x.run) out.push({ i: 'cup', t: 'תיגמר לפני הביקור ביום ' + x.run.day, a: 'יש ' + (c && c.est ? 'בערך ' : '') + x.run.left + ' כוסות, ועד הביקור צפויות להימכר בערך ' + x.run.exp + (x.run.parts && x.run.parts.length > 1 ? ' (' + x.run.parts.join(', ') + ')' : '') + '. למלא לפני.' });
   if (x.cleanDays == null || x.cleanDays >= mx) out.push({ i: 'star', t: x.cleanDays == null ? 'עוד לא נרשם דיפ קלין' : 'דיפ קלין באיחור, עברו ' + x.cleanDays + ' ימים', a: 'לעשות בביקור הקרוב.' });
   out.forEach(function (o) { o.p = { plug: 0, warn: 1, net: 2, card: 2, cup: 3, star: 4 }[o.i]; });
   return out.sort(function (a, b) { return a.p - b.p; });
@@ -473,8 +473,17 @@ function connBox(d, fn) {
     (nx ? '<div class="netsum">' + t('pay', 'card', po, 'מסופון מנותק', po ? 'wfr' : 'wfg') + t('power', 'plug', pw, 'כנראה אין חשמל', pw ? 'wfr' : 'wfg') + '</div>'
       : '<div class="nxno">' + ic('plug') + '<span>מסופון מנותק ומכונה בלי חשמל יוצגו כאן אחרי החיבור לנייאקס.</span></div>');
 }
+// רשימת תקלות למעלה במסך המכונות (בקשת המשתמש 26/12)
+function faultBox(d) {
+  var L = [];
+  d.machines.forEach(function (x) { issues(x, d).forEach(function (o) { if (o.f && o.f.length) o.f.forEach(function (f) { L.push({ x: x, o: o, f: f }); }); }); });
+  return '<div class="card fbox"><div class="ptitle" style="margin:0 0 6px">תקלות</div>' + (!L.length ? '<div class="small">' + ic('ok') + ' אין תקלות פתוחות</div>' : L.map(function (r) {
+    return '<div class="exp"><div><b>' + esc(r.x.he || r.x.name) + '</b><div class="small">' + esc(r.o.t) + (r.f.since ? ' · מאז ' + esc(r.f.since) : '') + '</div></div>' +
+      (viewOnly() || r.x.rebootPending != null ? '' : '<button class="mb" data-id="' + esc(r.f.id) + '" data-m="' + esc(r.x.he || r.x.name) + '" onclick="clr(this)">ניקוי תקלה</button>') + '</div>';
+  }).join('') + '<div class="small" style="margin-top:6px">תקלה במכונה: עושים ריסטרט ידני מהאפליקציה הסינית, ואז ניקוי תקלה כאן.</div>') + '</div>';
+}
 function drawMachines(d) {
-  $('netsum').innerHTML = connBox(d, 'setF');
+  $('netsum').innerHTML = (SIMPLE && role !== 'worker' ? faultBox(d) : '') + connBox(d, 'setF');
   var wp = wMode() === 'pick', q = mq.trim();
   var shown = d.machines.map(function (x, i) { return { x: x, i: i, s: issues(x, d) }; }).filter(function (o) {
     return (mf === 'off' ? !netOf(o.x).on : mf === 'on' ? netOf(o.x).on : mf === 'pay' ? o.x.pay === 'off' : mf === 'power' ? noPower(o.x) : true) &&
@@ -705,13 +714,13 @@ function start() {
   $('n-sales').style.display = role === 'admin' ? '' : 'none';
   // גרסה פשוטה (26/12): בלי דאשבורד, ולידים רק לאיש המכירות. הקוד נשאר, אפשר להחזיר עם SIMPLE = false
   $('n-dash').style.display = role === 'admin' && !SIMPLE ? '' : 'none';
-  $('n-lead').style.display = (role === 'admin' && !SIMPLE) || role === 'sales' ? '' : 'none';
+  $('n-lead').style.display = role === 'admin' || role === 'sales' ? '' : 'none';
   $('l-out').style.display = role === 'sales' ? '' : 'none';
   ['mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || (role === 'admin' ? (SIMPLE ? 'mac' : 'dash') : localStorage.getItem('go2go_tab') || 'plan');
   if ((t === 'sales' || t === 'lead' || t === 'dash') && role !== 'admin') t = 'mac';
-  if (SIMPLE && role === 'admin' && (t === 'dash' || t === 'lead')) t = 'mac';
+  if (SIMPLE && role === 'admin' && t === 'dash') t = 'mac';
   if (role === 'sales') t = 'lead';
   $('clock').style.display = role === 'worker' ? '' : 'none'; // שעון נוכחות: רק לעובד
   tab(t);
