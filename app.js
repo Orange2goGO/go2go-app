@@ -1258,7 +1258,7 @@ function drawWeek() {
   }
   h += '</div>';
   // כל השבוע במבט אחד
-  h += '<div class="sect" style="margin-top:18px">שבועיים קדימה</div><div class="wlist">' + R.days.map(function (y, i) {
+  h += '<div class="sect" style="margin-top:18px">החודש הקרוב</div><div class="wlist">' + R.days.map(function (y, i) {
     return '<button class="wrow' + (i === wkI ? ' sel' : '') + '" onclick="wkSel(' + i + ');window.scrollTo(0,0)"><span><b>יום ' + esc(y.he) + '</b> <span class="small">' + esc(y.date) + '</span></span>' +
       '<span class="wr2">' + (y.stops.length ? y.stops.length + ' מכונות · ' + y.crates + ' ארגזים' : 'אין סבב') + '</span>' + whoBadge(y) + '</button>';
   }).join('') + '</div>';
