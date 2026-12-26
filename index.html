@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#FF6B00">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="go2go">
+<meta name="apple-mobile-web-app-title" content="orange2go">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>go2go</title>
+<title>orange2go</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;700;800&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
@@ -46,7 +46,7 @@ h2{font-size:18px;margin:20px 0 8px}
 .card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-right:6px solid var(--green-2)}
 .ok{border-right-color:var(--green)}.bad{border-right-color:var(--red)}.off{border-right-color:var(--red);background:var(--red-soft)}
 .clean{font-size:14px;color:var(--green);margin-top:6px}.clean.late{color:var(--red);font-weight:bold}.btn.cb{background:var(--green);margin-top:8px;padding:10px;font-size:15px}
-.refill{font-size:14px;color:var(--green);margin-top:6px}.contacts{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.crow{font-size:14px;margin:4px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cbtn{text-decoration:none;background:var(--surface);border-radius:8px;padding:3px 9px;font-size:16px}.btn.pb{background:var(--green);margin-top:6px;padding:9px;font-size:15px}.perline{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:15px}.edit input{margin-bottom:6px}
+.refill{font-size:14px;color:var(--green);margin-top:6px}.contacts{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.crow{font-size:14px;margin:4px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cbtn{color:var(--green);text-decoration:none;background:var(--surface);border-radius:8px;padding:3px 9px;font-size:16px}.btn.pb{background:var(--green);margin-top:6px;padding:9px;font-size:15px}.perline{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:15px}.edit input{margin-bottom:6px}
 .me{background:var(--green);color:#fff;border:0;border-radius:8px;padding:3px 10px;font-size:14px}
 .more{display:block;width:100%;margin-top:8px;background:none;border:1px solid var(--line);border-radius:10px;padding:7px;color:var(--green);font-size:14px}.acts{margin-top:6px}.btn.me2{background:var(--green);margin-top:6px;padding:10px;font-size:15px}
 .tap{cursor:pointer}.go{margin-top:8px;font-size:14px;color:var(--orange);font-weight:bold}.wz{text-decoration:none;border-radius:8px;padding:7px 10px;font-size:14px;background:var(--green-soft);color:var(--green);font-weight:bold;white-space:nowrap}#mdetail{display:none;position:fixed;inset:0;background:var(--surface);z-index:50;overflow-y:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}.mhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:var(--orange);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 12px 12px;font-size:19px;z-index:2}.back{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:7px 12px;font-size:15px;font-weight:bold}.mbody{padding:12px 14px}.mbody h3{font-size:17px;margin:18px 0 6px}.btn.wzb{display:block;text-align:center;text-decoration:none;background:var(--green);margin-top:10px;padding:10px;font-size:15px}
@@ -124,7 +124,6 @@ h2,.sect{color:var(--green)}
 /* ---- מותג: כרטיסים, מסכי פירוט וחלונות ---- */
 .card,.hero,.tile,.rows,.inv,.finhead,.exp,.alert,.sum,.acard,.lead,.act,.okbox{box-shadow:none!important;border:1px solid var(--line)}
 .card{border-right:6px solid var(--line)}.card.ok{border-right-color:var(--green)}.card.bad,.card.off{border-right-color:var(--red)}
-#shifts{display:none} /* "היום" כבר במסך היום */
 .mhead{background:var(--orange);font-weight:800}
 .back,.hb{background:var(--white);color:var(--green);border-radius:999px;padding:8px 14px;font-weight:700}
 #mdetail,#wkpage{background:var(--white)}
@@ -186,13 +185,93 @@ h2,.sect{color:var(--green)}
 .pweek{background:var(--white);border:1px solid var(--line);border-right:6px solid var(--yellow);color:var(--green)}
 .phelp{border:1px solid var(--line)}.phelp summary{color:var(--green)}
 .bars i{background:var(--orange-2)}
-.toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--green);color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;z-index:60;display:none}
+/* ---- מסך מכונות (שלב 1) ---- */
+:root{--st-g:#2E9E5B;--st-y:var(--yellow);--st-r:var(--red);--st-n:#B9B4AD} /* צבעי מצב לנקודות בלבד */
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+header .logo{width:120px;height:auto;display:block;flex:none}
+header h1{font-size:19px;text-align:center;white-space:nowrap}
+header #refresh,header .bell{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+nav button span .ic{width:24px;height:24px}
+.netsum{display:flex;gap:10px;margin-bottom:12px}
+.ns{flex:1;display:flex;align-items:center;gap:8px;background:var(--white);border:2px solid var(--line);border-radius:var(--r);padding:10px 14px;color:var(--green);font-size:15px;min-height:56px}
+.ns b{font-size:26px;font-weight:800;line-height:1}.ns.on{border-color:var(--green);background:var(--green-soft)}
+.ns i,.sd{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+i.g,.dt.g i{background:var(--st-g)}i.y,.dt.y i{background:var(--st-y)}i.rd,.dt.rd i{background:var(--st-r)}i.n,.dt.n i{background:var(--st-n)}
+.sd{margin-left:6px}
+.cnt{display:inline-block;min-width:24px;padding:0 7px;border-radius:999px;background:var(--red);color:#fff;font-size:14px;line-height:24px;text-align:center;vertical-align:middle}.cnt.ok{background:var(--green-soft);color:var(--green)}
+.mcard{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.mcard.need{border-color:#EBC4C4}.mcard.p3,.mcard.p4{border-color:var(--yellow)}
+.mtop{display:flex;align-items:center;gap:10px}
+.mname{flex:0 1 auto;min-width:0;border:0;background:none;padding:0;color:var(--green);font-size:18px;font-weight:800;text-align:right;line-height:1.25}
+.mwz{margin-right:auto;width:44px;height:44px;border-radius:50%;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none}
+.dots{display:flex;gap:8px;flex:none}.dt{display:flex;align-items:center;gap:3px;color:var(--green-2)}.dt .ic{width:17px;height:17px}.dt i{width:11px;height:11px;border-radius:50%}.dt.wf.g,.wfg{color:var(--st-g)}.dt.wf.rd,.wfr{color:var(--st-r)}#mdetail .r span.wfg .ic{color:var(--st-g)}#mdetail .r span.wfr .ic{color:var(--st-r)}.ns span .ic{display:block}.dt.wf .ic{width:22px;height:22px;stroke-width:2.4}
+.miss{display:flex;gap:10px;align-items:flex-start;background:var(--red-soft);color:var(--red);border-radius:12px;padding:10px 12px;margin-top:8px}
+.miss b{display:block;font-size:16px;line-height:1.35}.miss span{display:block;color:var(--green);font-size:14px;line-height:1.45}
+.miss.mbig{margin:0 0 8px}.miss .mb{margin-top:8px}
+.p3 .miss,.p4 .miss,.miss.soft{background:var(--yellow-soft);color:var(--green)}
+.malso{font-size:14px;color:var(--green-2);margin-top:6px}
+.mcups{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;color:var(--green-2)}.mcups b{font-size:17px;color:var(--green)}.mcups .ic{width:19px;height:19px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-right:6px}.bar i{display:block;height:100%;background:var(--orange);border-radius:4px}.bar i.lo{background:var(--red)}
+.macts{display:flex;gap:8px;margin-top:10px}.macts .mb{flex:1}
+.mb{border:2px solid var(--green);background:var(--white);color:var(--green);border-radius:12px;min-height:44px;padding:8px 14px;font-size:15px;font-weight:700}.mb.on{background:var(--green);color:#fff}
+.allok{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green-soft);border-radius:12px;padding:12px;font-weight:700;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--green-2);margin-top:14px}.legend .ic{width:17px;height:17px;margin-left:4px}
+#t-mac .buybox{margin:0 0 12px;font-size:16px}
+#mdetail .sect,#mdetail .r span,.btn.wzb{display:flex;align-items:center;gap:8px}.btn.wzb{justify-content:center;font-size:16px;padding:13px}
+#mdetail .r{align-items:center}#mdetail .r b{display:flex;align-items:center}#mdetail .act .ic{display:block;width:30px;height:30px;margin:0 auto 6px}
+#mdetail .rows,#mdetail .notes{border:1px solid var(--line)}#mdetail .cbtn{color:var(--green);min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+/* ---- לוח הבית, סינון וכספים ---- */
+.ns{font-family:inherit;padding:10px 12px;min-width:0;text-align:right;line-height:1.25}.nxno{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--green-2);margin:-2px 2px 12px}.nxno .ic{width:18px;height:18px}
+.wlink{border:0;background:none;padding:6px 0;font-family:inherit}
+.drow{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;min-height:62px;background:var(--white);color:var(--green);font-family:inherit;font-size:14px;line-height:1.45}
+.drow span{flex:1;min-width:0;color:var(--green)}.drow b{display:block;font-size:16px}.drow i{font-style:normal;color:var(--green-2);font-size:20px}.drow.bad{background:var(--red-soft);border-color:#EBC4C4;color:var(--red)}.drow.mid{background:var(--yellow-soft);border-color:var(--yellow)}
+nav button{min-width:0;font-size:12.5px;white-space:nowrap}nav button span{width:100%;max-width:52px}
+.kpis{display:flex;gap:8px;margin-top:10px}.kpis div{flex:1;min-width:0;background:var(--surface);border-radius:14px;padding:10px 4px;text-align:center}.kpis span,.kpis small{display:block;font-size:13px;color:var(--green-2)}.kpis b{display:block;font-size:18px;font-weight:800;white-space:nowrap}.kpis em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:var(--red)}
+.missl{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;margin-top:10px;color:var(--green)}.missl .ic{color:var(--red);width:19px;height:19px}
+.hsay{text-align:center;font-weight:700;font-size:15px;margin-top:8px}.hsay.red{color:var(--red)}.invbtns{flex-wrap:wrap}.invbtns button{flex:1 1 30%;min-height:48px;line-height:1.25}
+.msearch{display:flex;gap:8px}.msearch input,.msearch select{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:var(--white);color:var(--green);margin-bottom:10px}
+.chips{flex-wrap:wrap;overflow:visible}.chips:empty{display:none}.chip{min-height:42px}.chip b{opacity:.75}
+.mrows{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}.mrow{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}.mrow:last-child{border-bottom:0}.mr1{flex:1;min-width:0}.mr1 .small{margin:0}.mrow .mname{font-size:16px}
+.rt{border:1px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin-top:8px}.rt:not([open]){padding-bottom:4px}.rt summary{padding:8px 0;cursor:pointer;line-height:1.5}.rt summary span{margin-right:8px}.rt summary i{display:block;font-style:normal;font-size:13px;color:var(--green-2)}
+.rt .pstop{padding:4px 12px;margin-top:4px}.rt .pcr{display:flex;align-items:baseline;gap:4px}.rt .pcr b{font-size:20px}.tdet summary{text-align:right;cursor:pointer;font-size:14px;color:var(--green-2);padding-top:8px}
+.ifold .btn{margin:0 0 10px}.irow,.ifold summary{display:flex;align-items:center;gap:12px;width:100%;text-align:right;font-family:inherit;color:var(--green);background:none;border:0;padding:0;cursor:pointer;list-style:none}.ifold summary::-webkit-details-marker{display:none}.irow{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;min-height:68px}.irow:disabled{color:var(--green);opacity:1}.ifold{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}.ifold summary{min-height:44px}.ifold[open] summary{margin-bottom:10px}.ifold summary i{font-style:normal;font-size:20px;color:var(--green-2);transition:transform .15s}.ifold[open] summary i{transform:rotate(-90deg)}.ifold .irow{border-radius:14px}.irow img,.irow .noimg,.ifold .noimg{width:44px;height:44px;border-radius:12px;flex:none;object-fit:cover;color:var(--orange)}.noimg .ic{width:26px;height:26px}.in{flex:1;min-width:0}.in b{display:block;font-size:16px}.in small,.iq small{display:block;font-size:13px;color:var(--green-2);line-height:1.35}.in small .red{color:var(--red)}.iq{text-align:center;min-width:52px;max-width:88px}.iq b{font-size:22px;line-height:1.2}.iseg{margin-bottom:14px}.iact button{flex:1 1 45%}.icp{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}.icp button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--green);padding:0}.icp button.on{border:2px solid var(--orange);color:var(--orange);background:var(--orange-soft)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:none;border-radius:11px;min-height:44px;font-size:16px;font-weight:700;color:var(--green)}.seg button.on{background:var(--green);color:#fff}
+#fin .finhead{margin:12px 0}.trow{padding:7px 0 0;font-size:15px;text-align:right}.mnav small{display:block;font-size:13px;font-weight:500;color:var(--green-2)}#fin .finnums b{font-size:17px;white-space:nowrap}
+.missb{background:var(--yellow-soft);border-radius:var(--r);padding:14px;margin:12px 0}.mline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.dbars{display:flex;align-items:flex-end;gap:2px;height:134px}.dbars.wk{gap:8px}.dbars button{flex:1;min-width:0;height:100%;border:0;background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;color:var(--green)}
+.dbars i{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--orange)}.dbars .ms i,.dleg .part{background:repeating-linear-gradient(135deg,var(--orange) 0 3px,#FFD9BF 3px 6px)}.dbars .sel i{outline:2px solid var(--green);outline-offset:1px}
+.dbars b{font-size:12px;white-space:nowrap}.dbars span{height:18px;font-size:12px;line-height:18px;color:var(--green-2);white-space:nowrap}
+.dsay{font-size:14px;margin-top:8px;min-height:20px}.dleg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px;color:var(--green-2);margin-top:6px}.dleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-1px}.dleg .full{background:var(--orange)}
+.nx{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}.nx>:first-child{width:48px}.nx>*{flex:1;min-width:0}.nx>:first-child{flex:none}.nx input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px}
+.exp button,.exp a{color:var(--green);min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:350px){header .logo{width:100px}header h1{font-size:17px}}
+/* ---- ביקור, תור שליחה, חלון שאלה ---- */
+main,.mbody,.ovbox{zoom:var(--z,1)} /* גודל הטקסט מההגדרות. הכותרת והתפריט נשארים קבועים */
+#ask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:80;display:none;align-items:flex-end;justify-content:center}.asks{text-align:center;font-size:16px;line-height:1.5;margin-bottom:10px}#ask .btn,#ovl .btn{min-height:50px}
+.qb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:var(--yellow-soft);border:1px solid var(--yellow);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:15px;line-height:1.4}.qb span{flex:1 1 180px}.qb.bad{background:var(--red-soft);border-color:#EBC4C4}
+.prog{display:flex;align-items:center;gap:10px;margin:10px 0}.prog .bar{margin:0}.prog .bar i{background:var(--green)}.prog b{font-size:15px;white-space:nowrap}
+.vnext{border:2px solid var(--green);border-radius:var(--r);padding:12px 14px;margin:8px 0}.vnext>small{color:var(--green-2);font-size:13px;font-weight:700}.vn{font-size:22px;font-weight:800;line-height:1.25}.vis{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;margin-top:8px}.vis .ic{width:19px;height:19px;color:var(--orange)}
+.vnext .mb{min-height:52px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.pdone{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:700}.pdone .ic{width:18px;height:18px}.sbtn.go2{min-height:44px}
+#vpage{display:none;position:fixed;inset:0;z-index:55;background:var(--white);overflow-y:auto}#vpage .mbody{padding-bottom:110px}
+.vck{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:right;font-family:inherit;color:var(--green);background:var(--white);border:2px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}.vck>span{flex:1;min-width:0}.vck b{display:block;font-size:17px}.vck small{display:block;font-size:14px;color:var(--green-2);line-height:1.4}.vck em{font-style:normal;font-size:12px;background:var(--red-soft);color:var(--red);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.vck>i{width:30px;height:30px;border:2px solid var(--green-2);border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:transparent}.vck.on{border-color:var(--green);background:var(--green-soft)}.vck.on>i{background:var(--green);border-color:var(--green);color:#fff}
+.vmore{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:-2px 0 10px}.vcr{display:flex;align-items:center;gap:8px}.vcr span{flex:1;font-size:15px;font-weight:700}.vcr button{width:46px;height:46px;border:0;border-radius:12px;background:var(--orange-soft);color:var(--green);font-size:24px;font-weight:700}.vcr input{width:58px;text-align:center;font-weight:800}
+.vmore input,#vpage textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:17px;color:var(--green);padding:8px}.row2{display:flex;gap:8px}.vmore .row2 input{width:100%}.vmore .row2{margin-top:10px}.vmore label,.vlab{display:block;font-size:14px;margin:0 0 4px}.vlab{margin-top:14px}#vpage textarea{width:100%}
+.vph{display:block;text-align:center;cursor:pointer}.vph input{position:absolute;opacity:0;width:1px;height:1px}.vph:focus-within{outline:3px solid var(--orange)}.vpv{display:flex;align-items:center;gap:12px;margin-top:8px}.vpv img{height:90px;border-radius:12px}
+.vend{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom))}.vend .btn{margin:0;min-height:56px;font-size:19px}
+.trow2{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;font-size:15px}.trow2 span{flex:1;min-width:0}.trow2 small{display:block;color:var(--green-2);font-size:13px;line-height:1.4}
+.alert.al{display:flex;gap:12px;cursor:pointer;font-size:15px;line-height:1.45}.al .ic{color:var(--orange);margin-top:2px}.al a{color:var(--green);font-weight:700}.shop div{border-bottom:1px solid var(--line);padding:11px 2px;font-size:17px}
+.lb.call .ic{width:18px;height:18px}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--green);color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;z-index:90;display:none}
+.toast.up{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
 <div id="login" style="display:none">
   <img src="icon-512.png" alt="">
-  <h2>ברוכים הבאים ל־go2go</h2>
+  <h2>ברוכים הבאים ל־orange2go</h2>
   <div class="slogan">בוחרים בריא. שותים טרי.</div>
   <div class="sub">הקלד את קוד הכניסה או את מספר הטלפון שלך</div>
   <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="15">
@@ -201,25 +280,30 @@ h2,.sect{color:var(--green)}
 </div>
 
 <div id="app" style="display:none">
-<header><h1 id="title">go2go</h1><button id="refresh" onclick="refresh()">רענון</button><button class="bell" id="n-alerts" onclick="tab('alerts')" aria-label="התראות">🔔<i id="bellN"></i></button></header>
+<header><img class="logo" src="logo.svg" alt="orange2go"><h1 id="title">orange2go</h1><button id="refresh" onclick="refresh()" aria-label="רענון"></button><button class="bell" id="n-alerts" onclick="tab('alerts')" aria-label="התראות"><span id="bellI"></span><i id="bellN"></i></button></header>
 <main>
+  <div id="qbar" role="status" aria-live="polite"></div>
   <div id="pushbar"></div>
 
   <section id="t-att" class="tab"></section>
 
   <section id="t-mac" class="tab">
-    <div id="chips" class="chips"></div>
-    <div class="sub" id="last">טוען...</div>
     <div id="warn"></div>
-    <div id="shifts" class="sec" style="margin-top:0;margin-bottom:14px"></div>
+    <div id="netsum"></div>
+    <div id="msearch" class="msearch"></div>
+    <div id="chips" class="chips"></div>
     <div id="buy"></div>
-    <h2>מכונות</h2><div id="machines"></div>
-    <h2>⚠️ תקלות במכונות</h2><div id="faults"></div>
-    <h2>💳 תקלות בנאייקס</h2><div class="okbox grey">עוד לא מחובר. יעבוד אחרי שנכניס את המפתח של נאייקס.</div>
+    <div id="machines"></div>
+    <div class="legend" id="legend"></div>
+    <div class="small" id="last">טוען...</div>
+  </section>
+
+  <section id="t-dash" class="tab">
+    <div id="dash">טוען...</div>
   </section>
 
   <section id="t-plan" class="tab">
-    <div class="clock" id="clock"><div class="ct"><b>⏱️ נוכחות</b><div class="small" id="adate"></div><div>התחלה <b id="s">-</b></div><div>סיום <b id="e">-</b></div><div class="msg" id="amsg"></div></div>
+    <div class="clock" id="clock"><div class="ct"><b>נוכחות</b><div class="small" id="adate"></div><div>התחלה <b id="s">-</b></div><div>סיום <b id="e">-</b></div><div class="msg" id="amsg"></div></div>
       <button id="in" onclick="go('in')">התחלתי</button><button id="out" onclick="go('out')">סיימתי</button></div>
     <div id="plan">טוען...</div>
   </section>
@@ -229,9 +313,6 @@ h2,.sect{color:var(--green)}
   </section>
 
   <section id="t-sales" class="tab">
-    <h2>מכירות היום</h2>
-    <div id="sales" class="sum">טוען...</div>
-    <div class="small">מתעדכן כל 5 דקות. הסיכום של כל יום נשמר בגיליון "מכירות יומי".</div>
     <div id="fin"></div>
   </section>
 
@@ -247,29 +328,30 @@ h2,.sect{color:var(--green)}
       <label>מייל</label><input id="l-email" type="email" inputmode="email" autocomplete="off" dir="ltr">
       <label>טלפון (לוואטסאפ)</label><input id="l-phone" type="tel" inputmode="tel" autocomplete="off" dir="ltr">
     </div>
-    <button class="btn" id="l-mail" onclick="sendMail()">📧 שליחת מייל עכשיו</button>
-    <button class="btn wa" onclick="sendWa()">💬 פתיחה בוואטסאפ</button>
+    <button class="btn" id="l-mail" onclick="sendMail()">שליחת מייל עכשיו</button>
+    <button class="btn wa" onclick="sendWa()">פתיחה בוואטסאפ</button>
     <div class="small" id="l-files"></div>
     <h2>כך ההודעה תיראה</h2>
     <div class="alert" id="l-prev"></div>
-    <button class="btn grey" id="l-out" onclick="logout()" style="display:none;margin-top:24px">🚪 התנתקות</button>
+    <button class="btn grey" id="l-out" onclick="logoutAsk()" style="display:none;margin-top:24px">התנתקות</button>
   </section>
 
   <section id="t-alerts" class="tab">
-    <h2>התראות אחרונות</h2>
     <div id="alerts"></div>
-    <button class="btn grey" onclick="logout()">יציאה / החלפת קוד</button>
+    <div class="finhead" id="me" style="text-align:right"></div>
+    <button class="btn grey" onclick="logoutAsk()">יציאה / החלפת קוד</button>
   </section>
 </main>
 <nav>
-  <button id="n-plan" onclick="tab('plan')"><span>📅</span>היום</button>
-  <button id="n-mac" onclick="tab('mac')"><span>🍊</span>מכונות</button>
-  <button id="n-inv" onclick="tab('inv')"><span>📦</span>מלאי</button>
-  <button id="n-sales" onclick="tab('sales')" style="display:none"><span>💰</span>כספים</button>
-  <button id="n-lead" onclick="tab('lead')" style="display:none"><span>📋</span>לידים</button>
+  <button id="n-dash" onclick="tab('dash')" style="display:none"><span data-ic="dash"></span>דאשבורד</button>
+  <button id="n-plan" onclick="tab('plan')"><span data-ic="cal"></span>מילוי</button>
+  <button id="n-mac" onclick="tab('mac')"><span data-ic="mac"></span>מכונות</button>
+  <button id="n-inv" onclick="tab('inv')"><span data-ic="box"></span>מחסן</button>
+  <button id="n-sales" onclick="tab('sales')" style="display:none"><span data-ic="coin"></span>כספים</button>
+  <button id="n-lead" onclick="tab('lead')" style="display:none"><span data-ic="list"></span>לידים</button>
 </nav>
 </div>
-<div class="toast" id="toast"></div>
-<script src="app.js?v=60"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=62"></script>
 </body>
 </html>
