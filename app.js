@@ -808,6 +808,7 @@ function invPicOf(x) { return x.img ? '<img src="' + x.img + '" alt="">' : '<spa
 function setInvTab(t) { invTab = t; drawInv(data); }
 function invRow(x, loc) {
   var n = num(x[loc]), dirty = num(x['d' + loc]), sub = x.group === PARTS ? (dirty ? dirty + ' לשטיפה' : '') + (x.per > 1 ? (dirty ? ' · ' : '') + 'צריך ' + num(x.per) + ' לדיפ קלין' : '') : '';
+  if (x.id === 'oranges' && loc === 'wh' && data && data.route && data.route.homeNeed) { var hn = data.route.homeNeed; sub += n >= hn ? 'מספיק עד שהעובד מגיע' : '<span class="red">חסרים ' + num(hn - n) + ' ארגזים עד שהעובד מגיע</span>'; }
   if (x.lasts != null) sub += 'מספיק בערך ל' + (x.lasts < 1 ? 'פחות מיום' : x.lasts === 1 ? 'יום אחד' : '-' + x.lasts + ' ימים') + ', לכל המכונות';
   if (x.isLow) sub += (sub ? ' · ' : '') + '<span class="red">' + (x.id === 'cups' || x.id === 'lids' ? 'צריך להזמין עכשיו, משלוח לוקח חודש' : 'עומד להיגמר') + '</span>';
   if (x.pack && x.pack.box && n) sub += (sub ? ' · ' : '') + 'בערך ' + num(n / x.pack.box) + ' ארגזים';
@@ -974,7 +975,7 @@ function whoBadge(x) {
 // רשימת המכונות למילוי. כשיש הרבה מכונות היא מתחלקת למסלולים לפי אזור
 function stopRow(s, x, btn) {
   var st = x.today ? stopState(s) : s.done, v = vGet();
-  return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b></div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
+  return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + esc(s.he) + '</b>' + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
     (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
 }
@@ -984,7 +985,7 @@ function mBy(name) { return ((data && data.machines) || []).filter(function (x) 
 function stopState(s) {
   if (s.done) return s.done;
   var q = qVisit(s.m), x = mBy(s.m); if (q) return q.who;
-  return x && x.seen ? x.seen : s.auto ? 'זוהה מילוי' : '';
+  return x && x.seen ? x.seen : s.auto ? (s.fillCr ? 'מולאה, בערך ' + s.fillCr + ' ארגזים' : 'מולאה') : '';
 }
 // מילוי היום: כמה נעשה, המכונה הבאה בגדול, והשאר ברשימה
 var nextM = '';
@@ -1155,7 +1156,9 @@ function drawPlan(d) {
   if (!mineNext) html += '</div>';
   // --- תפוזים בבית ---
   var need = R.homeNeed, ok = h.crates >= need, by = nextWork ? ' עד שהעובד מגיע ביום ' + esc(nextWork.he) : '';
-  html += '<div class="phome"><div class="ptitle">תפוזים ' + HOME_WHERE + '</div>' +
+  if (SIMPLE && role !== 'worker') { /* התפוזים של השותפים מופיעים רק במחסן */ }
+  else if (SIMPLE) html += (t.type === 'work' || nextWork) && (t.type === 'work' ? t.leave : nextWork.leave) ? '<button class="btn grey" onclick="homeBox(\'add\',' + (t.type === 'work' ? t.leave : nextWork.leave) + ')">השארתי ארגזים ' + HOME_WHERE + '</button>' : '';
+  else html += '<div class="phome"><div class="ptitle">תפוזים ' + HOME_WHERE + '</div>' +
     '<div class="hnums"><div><b>' + num(h.crates) + '</b><span>ארגזים יש</span></div><div><b>' + need + '</b><span>ארגזים צריך' + (nextWork ? ' עד יום ' + esc(nextWork.he) : '') + '</span></div></div>' +
     (R.homeParts && R.homeParts.length > 1 ? '<div class="small" style="text-align:center">' + R.homeParts.map(function (p) { return p.he + ': ' + p.n; }).join(' · ') + '</div>' : '') +
     (need ? '<div class="hsay ' + (ok ? 'green' : 'red') + '">' + (ok ? 'מספיק' + by : 'חסרים ' + num(need - h.crates) + ' ארגזים' + by) + '</div>' : '') +
