@@ -306,7 +306,7 @@ function contactsLine(x) {
 // פרטי המקום: טופס אחד לכל מכונה, ואפשר לעבור ממכונה למכונה
 function placeMiss(x) { return !x.trash || !x.water || !(x.contacts || []).length; }
 function placeBox(x, i) {
-  return '<div class="notes" style="border-right-color:var(--green)"><b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br><b>מים:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '</div>' +
+  return '<div class="notes" style="border-right-color:var(--green)"><b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br><b>מים:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '<br><b>קוד דלת צד:</b> ' + (x.door ? esc(x.door) : '<span class="small">לא נכתב</span>') + '</div>' +
     (viewOnly() ? '' : '<button class="btn grey" onclick="placeEdit(' + i + ')">עריכה</button>');
 }
 function placeEdit(i, all) {
@@ -314,6 +314,7 @@ function placeEdit(i, all) {
   overlay('<div class="ovt">פרטי המקום</div><div class="ovn">' + esc(x.he || x.name) + '</div>' +
     '<label for="p-trash">איפה זורקים זבל</label><textarea id="p-trash" rows="2" placeholder="למשל: פח ירוק ליד החניה">' + esc(x.trash || '') + '</textarea>' +
     '<label for="p-water">איפה לוקחים מים</label><textarea id="p-water" rows="2" placeholder="למשל: ברז במטבחון בקומה 1">' + esc(x.water || '') + '</textarea>' +
+    '<label for="p-door">קוד דלת צד</label><input id="p-door" inputmode="numeric" dir="ltr" value="' + esc(x.door || '') + '">' +
     '<div class="ptitle" style="margin:14px 0 0">' + (has ? 'עוד איש קשר (לא חובה)' : 'איש קשר') + '</div>' +
     '<label for="c-name">שם</label><input id="c-name"><label for="c-phone">טלפון</label><input id="c-phone" type="tel" inputmode="tel" dir="ltr">' +
     '<label for="c-role">תפקיד</label><input id="c-role" placeholder="למשל: אב הבית, קבלה">' +
@@ -327,7 +328,7 @@ function placeSave(i, all) {
   var x = data.machines[i], nm = $('c-name').value.trim(), ph = $('c-phone').value.trim(), rl = $('c-role').value.trim();
   if (!!nm !== !!ph) { toast('לאיש קשר צריך גם שם וגם טלפון'); return; }
   $('p-ok').disabled = true; $('p-ok').textContent = 'שומר...';
-  api({ api: 'place', m: x.name, trash: $('p-trash').value.trim(), water: $('p-water').value.trim() })
+  api({ api: 'place', m: x.name, trash: $('p-trash').value.trim(), water: $('p-water').value.trim(), door: $('p-door').value.trim() })
     .then(function (r) { return nm ? api({ api: 'contact', m: x.name, name: nm, phone: ph, role: rl }) : r; })
     .then(function (r) { toast(r.msg); draw(r.data); if (all) placeNext(i); else overlay(''); })
     .catch(function (e) { toast('שגיאה: ' + e.message); if ($('p-ok')) { $('p-ok').disabled = false; $('p-ok').textContent = 'שמירה'; } });
@@ -582,12 +583,10 @@ function drawM() {
     (SIMPLE ? '' : sec('cal', 'ביקורים אחרונים', (x.visits || []).map(function (v) {
       return '<div class="trow2"><span><b>' + esc(v.at.slice(0, 5) + ' ' + v.at.slice(11)) + ' · ' + esc(v.who) + '</b><small>' + esc(vWhat(v)) + '</small>' + (v.note ? '<small>' + esc(v.note) + '</small>' : '') + '</span></div>';
     }).join('') || '<div class="small">עוד לא נרשמו ביקורים.</div>')) +
-    (SIMPLE ? '<details class="tdet pdet"><summary>פרטי המקום: הערות, זבל ומים, אנשי קשר</summary>' : '') +
     sec('note', 'הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
       : '<div class="small">' + (partner() ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     sec('bin', 'זבל ומים', placeBox(x, i)) +
     sec('man', 'אנשי קשר', (contactsLine(x) || '<div class="small">אין עדיין.</div>') + (can ? '<button class="btn grey" onclick="addContact(' + i + ')">הוספת איש קשר</button>' : '')) +
-    (SIMPLE ? '</details>' : '') +
     (SIMPLE ? sec('again', 'המכונה תקועה?', '<div class="small">עושים ריסטרט ידני מהאפליקציה הסינית בטלפון. אחרי שהמכונה עולה, לוחצים "ניקוי תקלה" למעלה.</div>') :
     x.zid && can ? sec('again', 'המכונה תקועה?', '<div class="small">ריבוט עובד רק כשהמכונה מחוברת לאינטרנט. לוקח כדקה.</div>' + (x.rebootLock
       ? '<button class="btn rb" disabled>ריבוט נעול עוד ' + x.rebootLock + ' דקות</button><div class="small">הרגע נעשה ריבוט. מחכים שהמכונה תעלה.</div>'
