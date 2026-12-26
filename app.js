@@ -1130,7 +1130,7 @@ function taskDone(m, id) {
 }
 function stopsHtml(x, btn) {
   var R = x.routes || [];
-  var st0 = x.type === 'work' && data && data.route && data.route.start ? '<div class="pstop"><div><b>' + esc(data.route.start.he) + '</b><div class="small">לוקחים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>' : '';
+  var st0 = x.type === 'work' && data && data.route && data.route.start ? '<div class="pstop"><div><b>' + esc(data.route.start.he) + '</b><div class="small">קונים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>' : '';
   if (R.length < 2) return st0 + x.stops.map(function (s, i) { return stopRow(s, x, btn, i + 1); }).join('');
   return st0 + R.map(function (r, i) {
     var st = x.stops.filter(function (s) { return r.stops.indexOf(s.m) >= 0; });
