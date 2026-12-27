@@ -162,20 +162,22 @@ function calBtn(x) {
 
 // ---------- לשוניות ----------
 function tab(t) {
-  if (t === 'att') t = 'plan'; // הנוכחות נמצאת במסך המילוי
+  if (t === 'att' && role !== 'worker') t = 'plan'; // לשותפים אין נוכחות. לעובד (27/12): נוכחות בעמוד משלה
+  if (role === 'worker' && (t === 'mac' || t === 'alerts')) t = 'plan'; // לעובד רק 3 לשוניות: נוכחות, היום, מחסן
   ['att', 'dash', 'mac', 'plan', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
     $('t-' + x).className = 'tab' + (x === t ? ' on' : '');
     var nb = $('n-' + x); if (nb) nb.classList.toggle('on', x === t);
   });
   cur = t;
   if (t === 'alerts' && data) { seenAlerts(); }
-  $('title').textContent = { dash: 'דאשבורד', plan: 'מילוי', mac: 'מכונות', inv: 'מחסן', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
+  $('title').textContent = { att: 'נוכחות', dash: 'דאשבורד', plan: role === 'worker' ? 'היום' : 'מילוי', mac: 'מכונות', inv: 'מחסן', sales: 'כספים', lead: 'לידים', alerts: 'התראות' }[t];
   localStorage.setItem('go2go_tab', t);
   window.scrollTo(0, 0);
   refresh();
 }
 function refresh() {
-  if (cur === 'plan') { if (role === 'worker') loadStatus(); loadData(); } else if (cur === 'lead') { loadTpl(); loadData(); } else loadData();
+  if (cur === 'att') { loadStatus(); loadData(); }
+  else if (cur === 'plan') { if (role === 'worker') loadStatus(); loadData(); } else if (cur === 'lead') { loadTpl(); loadData(); } else loadData();
 }
 
 // ---------- נוכחות ----------
@@ -722,6 +724,13 @@ function start() {
   if (SIMPLE && role === 'admin' && (t === 'dash' || (t === 'lead' && viewOnly()))) t = 'mac';
   if (role === 'sales') t = 'lead';
   $('clock').style.display = role === 'worker' ? '' : 'none'; // שעון נוכחות: רק לעובד
+  if (role === 'worker') { // מסך פשוט לעובד (27/12): נוכחות | היום | מחסן
+    $('t-att').appendChild($('clock'));
+    if (!$('w-out')) $('t-att').insertAdjacentHTML('beforeend', '<button class="btn grey" id="w-out" style="margin-top:40px" onclick="logoutAsk()">יציאה</button>');
+    $('n-att').style.display = ''; $('n-mac').style.display = 'none'; $('n-alerts').style.display = 'none';
+    $('n-plan').lastChild.textContent = 'היום';
+    if (t === 'mac' || t === 'alerts') t = 'plan';
+  }
   tab(t);
   if (role !== 'sales') pushBar();
   qBar(); qFlush();
@@ -820,6 +829,8 @@ function invRow(x, loc) {
   if (x.id === 'oranges' && loc === 'wh' && data && data.route && data.route.homeNeed) { var hn = data.route.homeNeed; sub += n >= hn ? 'מספיק עד שהעובד מגיע' : '<span class="red">חסרים ' + num(hn - n) + ' ארגזים עד שהעובד מגיע</span>'; }
   if (x.lasts != null) sub += 'מספיק בערך ל' + (x.lasts < 1 ? 'פחות מיום' : x.lasts === 1 ? 'יום אחד' : '-' + x.lasts + ' ימים') + ', לכל המכונות';
   if (x.isLow) sub += (sub ? ' · ' : '') + '<span class="red">' + (x.id === 'cups' || x.id === 'lids' ? 'צריך להזמין עכשיו, משלוח לוקח חודש' : 'עומד להיגמר') + '</span>';
+  if (x.id === 'oranges' && n) sub += (sub ? ' · ' : '') + 'בערך ' + Math.round(n * ((data.route && data.route.cfg && data.route.cfg.kg) || 12)) + ' ק״ג';
+  if (role === 'worker' && x.pack && x.pack.sleeve && n) sub += (sub ? ' · ' : '') + 'בערך ' + num(n / x.pack.sleeve) + ' שרוולים';
   if (x.pack && x.pack.box && n) sub += (sub ? ' · ' : '') + 'בערך ' + num(n / x.pack.box) + ' ארגזים';
   return '<button class="irow"' + (viewOnly() ? ' disabled' : ' onclick="invOpen(\'' + esc(x.id) + '\')"') + '>' + invPicOf(x) + '<span class="in"><b>' + esc(x.name) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
     '<span class="iq"><b>' + n + '</b><small>' + (x.group === PARTS ? 'נקיים' : esc(x.unit)) + '</small></span></button>';
@@ -843,7 +854,7 @@ function drawInv(d) {
     h += v.items.filter(function (x) { return x.group === TECH; }).map(function (x) { return invRow(x, 'wh'); }).join('') || '<div class="none">אין פריטים.</div>';
     if (partner()) h += '<button class="btn grey" onclick="invEditBox(\'\',TECH)">הוספת פריט</button>';
   } else {
-    var others = v.items.filter(function (x) { return x.group !== TECH && x.group !== PARTS; }).map(function (x) { return invRow(x, loc); }).join('');
+    var others = v.items.filter(function (x) { return x.group !== TECH && x.group !== PARTS && (role !== 'worker' || ['oranges', 'cups', 'lids'].indexOf(x.id) >= 0); }).map(function (x) { return invRow(x, loc); }).join('');
     var c = v.cleans[loc], ps = v.items.filter(function (x) { return x.group === PARTS; });
     var open = box.querySelector('.ifold') ? box.querySelector('.ifold').open : role === 'worker'; // לעובד החלקים פתוחים ולמעלה
     var fold = '<details class="ifold"' + (open ? ' open' : '') + '><summary><span class="noimg">' + ic('star') + '</span><span class="in"><b>חלקי דיפ קלין</b><small>' + (!ps.length ? 'עוד לא הוכנסו חלקים' : ps.length === 1 ? 'חלק אחד בתיקייה' : ps.length + ' חלקים בתיקייה') + '</small></span>' +
@@ -986,8 +997,9 @@ function whoBadge(x) {
 }
 // רשימת המכונות למילוי. כשיש הרבה מכונות היא מתחלקת למסלולים לפי אזור
 function stopRow(s, x, btn, k) {
-  var st = x.today ? stopState(s) : s.done, v = vGet();
-  return '<div class="pstop' + (st ? ' done' : '') + '"><div><b>' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
+  var st = x.today ? stopState(s) : s.done, v = vGet(), w = role === 'worker' && x.type === 'work', mm = mBy(s.m) || {};
+  var arrows = w && x.today && !st ? '<span class="ord"><button onclick="ordMove(\'' + esc(s.m) + '\',-1)" aria-label="להקדים">▲</button><button onclick="ordMove(\'' + esc(s.m) + '\',1)" aria-label="לדחות">▼</button></span>' : '';
+  return '<div class="pstop' + (st ? ' done' : '') + '">' + arrows + '<div><b>' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (w && mm.addr && !st ? '<div class="small">' + esc(mm.addr) + '</div>' : '') + (w && !st ? '<div class="small">למלא עד הסוף</div>' : '') + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
     (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '<a class="mwz" href="' + wazeUrl(mBy(s.m) || s) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') +
     (btn && SIMPLE && !st ? '<button class="sbtn go2" data-m="' + esc(s.m) + '" onclick="markDone(this)">טיפלתי</button>' : '') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
@@ -1003,13 +1015,29 @@ function stopState(s) {
 // מילוי היום: כמה נעשה, המכונה הבאה בגדול, והשאר ברשימה
 var nextM = '';
 function setNext(m) { nextM = m; drawPlan(data); window.scrollTo(0, 0); }
+// סדר ידני לעובד (27/12): חיצים למעלה ולמטה, נשמר בטלפון לאותו יום
+function ordKey(t) { return 'go2go_ord_' + t.day; }
+function ordApply(t) {
+  var o = []; try { o = JSON.parse(localStorage.getItem(ordKey(t)) || '[]'); } catch (e) {}
+  if (!o.length) return t.stops;
+  var p = function (s) { var i = o.indexOf(s.m); return i < 0 ? 99 : i; };
+  return t.stops.slice().sort(function (a, b) { return p(a) - p(b); });
+}
+function ordMove(m, dir) {
+  var t = data && data.route && data.route.days && data.route.days[0]; if (!t) return;
+  var L = ordApply(t).map(function (s) { return s.m; }), i = L.indexOf(m), j = i + dir;
+  if (i < 0 || j < 0 || j >= L.length) return;
+  L[i] = L[j]; L[j] = m; localStorage.setItem(ordKey(t), JSON.stringify(L)); nextM = ''; drawPlan(data);
+}
 function todayHtml(t, can) {
   var S = t.stops, left = S.filter(function (s) { return !stopState(s); }), n = S.length - left.length, v = vGet();
   var h = '<div class="prog"><div class="bar"><i style="width:' + Math.round(n / S.length * 100) + '%"></i></div><b>' + (left.length ? n + ' מתוך ' + S.length : 'הכול נעשה') + '</b></div>';
   if (!can || !left.length) return h + stopsHtml(t, can);
+  if (role === 'worker' && t.type === 'work' && !n && data.route.start) h += '<div class="pstop"><div><b>קודם: ' + esc(data.route.start.he) + '</b><div class="small">קונים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>';
   var s = left.filter(function (x) { return v && x.m === v.m; })[0] || left.filter(function (x) { return x.m === nextM; })[0] || left[0], x = mBy(s.m) || { name: s.m }, open = v && v.m === s.m;
   var is = mBy(s.m) ? issues(x, data).filter(function (o) { return o.p < 3 || o.i === 'star'; }) : [];
   h += '<div class="vnext"><small>' + (open ? 'ביקור פתוח' : n ? 'המכונה הבאה' : 'מתחילים כאן') + '</small><div class="row"><b class="vn">' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
+    (role === 'worker' ? (x.door ? '<div class="vis">' + ic('key') + 'קוד דלת צד: <b>' + esc(x.door) + '</b></div>' : '') + (x.water ? '<div class="small">מים: ' + esc(x.water) + '</div>' : '') + (x.trash ? '<div class="small">זבל: ' + esc(x.trash) + '</div>' : '') : '') +
     (x.addr ? '<div class="small">' + esc(x.addr) + '</div>' : '') + is.slice(0, 2).map(function (o) { return '<div class="vis">' + ic(o.i) + esc(o.t) + '</div>'; }).join('') +
     ((x.tasks || []).length ? '<div class="vis">' + ic('list') + (x.tasks.length === 1 ? 'משימה: ' + esc(x.tasks[0].t) : x.tasks.length + ' משימות') + '</div>' : '') +
     '<div class="macts"><a class="mb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a>' + (SIMPLE ? '<button class="mb on" data-m="' + esc(s.m) + '" onclick="markDone(this)">' + ic('ok') + ' טיפלתי בה</button>' : '<button class="mb on" onclick="openVisit(\'' + esc(s.m) + '\')">' + (open ? 'להמשיך' : 'הגעתי') + '</button>') + '</div></div>';
@@ -1142,7 +1170,7 @@ function taskDone(m, id) {
 }
 function stopsHtml(x, btn) {
   var R = x.routes || [];
-  var st0 = x.type === 'work' && data && data.route && data.route.start ? '<div class="pstop"><div><b>' + esc(data.route.start.he) + '</b><div class="small">קונים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>' : '';
+  var st0 = x.type === 'work' && data && data.route && data.route.start && !(role === 'worker' && x.today) ? '<div class="pstop"><div><b>' + esc(data.route.start.he) + '</b><div class="small">קונים תפוזים ויוצאים לפי הסדר</div></div><a class="mwz" href="' + wazeUrl({ addr: data.route.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>' : '';
   if (R.length < 2) return st0 + x.stops.map(function (s, i) { return stopRow(s, x, btn, i + 1); }).join('');
   return st0 + R.map(function (r, i) {
     var st = x.stops.filter(function (s) { return r.stops.indexOf(s.m) >= 0; });
@@ -1154,6 +1182,7 @@ function drawPlan(d) {
   var R = d.route, html = '';
   if (!R || R.error || !R.days) { box.innerHTML = html + '<div class="warn">הסידור לא נטען' + (R && R.error ? ': ' + esc(R.error) : '') + '</div>'; return; }
   var C = R.cfg, t = R.days[0], h = R.home, me = localStorage.getItem('go2go_name') || '';
+  if (role === 'worker' && t.type === 'work') t.stops = ordApply(t); // הסדר שהעובד בחר
   var can = t.type === 'work' ? role === 'worker' : t.type === 'owner' && partner(), began = t.stops.some(stopState), load = t.type === 'work' ? loadBox(t, C, true) : '';
   var nextWork = R.days.filter(function (x) { return x.type === 'work' && !x.today; })[0];
   // --- מילוי היום ---
@@ -1183,7 +1212,7 @@ function drawPlan(d) {
       : '<button class="add" onclick="homeBox(\'add\')">הוספתי ארגזים</button><button onclick="homeBox(\'use\')">לקחתי ארגזים</button>') +
     '<button onclick="homeBox(\'set\')">לתקן את הכמות</button></div>') +
     (h.at ? '<div class="small" style="text-align:center">עודכן ' + esc(h.at) + ' על ידי ' + esc(h.who) + '</div>' : '') + '</div>';
-  html += weekStrip(R);
+  if (role !== 'worker') html += weekStrip(R); // לעובד: רק היום
   box.innerHTML = html;
   if (wkOpen) drawWeek();
 }
@@ -1277,7 +1306,7 @@ function drawWeek() {
 }
 function loadBox(x, C, big) {
   return '<div class="pload' + (big ? ' pbig' : '') + '">לטעון: <b>' + x.load + ' ארגזים</b> (בערך ' + x.kg + ' ק״ג)' +
-    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') + (x.over ? '<div class="small red">גם ככה לא נכנס ברכב: חסרים ' + x.over + ' ארגזים, שותף צריך להביא</div>' : '') : x.homeNeed ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
+    '<div class="small">' + x.crates + ' לסבב' + (x.leave ? ' + <b>' + x.leave + ' להשאיר ' + HOME_WHERE + '</b>' + (x.leaveFor && x.leaveFor.length ? ' (לימים שהשותפים ממלאים: ' + x.leaveFor.map(function (p) { return 'יום ' + esc(p.he) + ' ' + p.n; }).join(', ') + ')' : '') + (x.leaveEarly ? ' (לשישי ושבת. ביום חמישי לא הכול נכנס ברכב)' : '') + (x.over ? '<div class="small red">גם ככה לא נכנס ברכב: חסרים ' + x.over + ' ארגזים, שותף צריך להביא</div>' : '') : x.homeNeed && role !== 'worker' ? ' · ' + HOME_WHERE + ' כבר יש מספיק' : '') +
     (role === 'admin' ? ' · כ-' + x.hours + ' שעות, ' + money(x.cost) + ' ₪' : '') + '</div></div>';
 }
 var HOME_ACT = { set: 'כמה ארגזים יש עכשיו ' + HOME_WHERE + '?', add: 'כמה ארגזים נוספו ' + HOME_WHERE + '?', use: 'כמה ארגזים נלקחו ' + HOME_WHERE + '?' };

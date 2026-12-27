@@ -168,6 +168,8 @@ h2,.sect{color:var(--green)}
 .pbadge.red{background:var(--red-soft);color:var(--red)}
 .pbadge.grey{background:#F4F1ED;color:var(--green-2)}
 .pstop{background:var(--orange-soft);border-radius:14px;padding:9px 12px;margin-top:6px}.pcr span{font-size:12px}
+.ord{display:flex;flex-direction:column;gap:4px}.ord button{border:1px solid var(--line);background:#fff;color:var(--green);border-radius:8px;width:34px;height:30px;font-size:14px;line-height:1;padding:0}
+#t-att .clock{flex-direction:column;align-items:stretch;text-align:center;gap:16px;padding:24px 16px;font-size:18px}#t-att #in,#t-att #out{width:100%;font-size:26px;padding:28px 0;border-radius:18px}
 .pstop.done{background:var(--green-soft)}
 .pcr b{color:var(--orange);font-size:28px;font-weight:800}.pcr span{color:var(--green)}
 .pdone{color:var(--green)}
@@ -344,6 +346,7 @@ main,.mbody,.ovbox{zoom:var(--z,1)} /* גודל הטקסט מההגדרות. ה�
 </main>
 <nav>
   <button id="n-dash" onclick="tab('dash')" style="display:none"><span data-ic="dash"></span>דאשבורד</button>
+  <button id="n-att" onclick="tab('att')" style="display:none"><span data-ic="man"></span>נוכחות</button>
   <button id="n-plan" onclick="tab('plan')"><span data-ic="cal"></span>מילוי</button>
   <button id="n-mac" onclick="tab('mac')"><span data-ic="mac"></span>מכונות</button>
   <button id="n-inv" onclick="tab('inv')"><span data-ic="box"></span>מחסן</button>
