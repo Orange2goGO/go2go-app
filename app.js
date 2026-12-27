@@ -569,13 +569,18 @@ function drawM() {
     '<div class="tiles"><div class="tile"><b>' + (c ? c.n : '?') + '</b><span>כוסות מתוך 75' + (c && c.est ? ' (בערך)' : '') + '</span></div>' +
     '<div class="tile"><b>' + (k == null ? '?' : Math.round(k * 10) / 10) + '</b><span>ארגזים חסרים</span></div></div>' +
     (estWhy ? '<div class="small" style="text-align:center">' + estWhy + '</div>' : '') + pendLine(x) +
+    '<a class="btn wzb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + 'ניווט בוויז</a>' +
+    (x.addr ? '<div class="small" style="text-align:center">' + esc(x.addr) + '</div>' : '') +
+    // 27/12: אחרי הניווט קודם מה שצריך במקום (זבל, מים, אנשי קשר, הערות), ורק אחר כך מצב המכונה ודיפ קלין
+    sec('bin', 'זבל ומים', placeBox(x, i)) +
+    sec('man', 'אנשי קשר', (contactsLine(x) || '<div class="small">אין עדיין.</div>') + (can ? '<button class="btn grey" onclick="addContact(' + i + ')">הוספת איש קשר</button>' : '')) +
+    sec('note', 'הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
+      : '<div class="small">' + (partner() ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
     '<div class="rows">' +
     row('net', 'אינטרנט', netTxt(x), n.on ? '' : 'red').replace('<span>', '<span class="' + (n.on ? 'wfg' : 'wfr') + '">') +
     row('card', 'מסופון', '<i class="sd ' + p[0] + '"></i>' + p[1]) +
     row('box', 'מילוי אחרון', rfTxt) +
     row('star', 'דיפ קלין', cleanTxt, dd == null || dd >= (data.cleanDays || 7) ? 'red' : '') + '</div>' +
-    '<a class="btn wzb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + 'ניווט בוויז</a>' +
-    (x.addr ? '<div class="small" style="text-align:center">' + esc(x.addr) + '</div>' : '') +
     (can ? (SIMPLE ? '' : '<button class="btn wzb" onclick="openVisit(\'' + esc(x.name) + '\')">' + ic('ok') + (vGet() && vGet().m === x.name ? 'להמשיך את הביקור' : 'התחלת ביקור') + '</button>' +
       sec('list', 'משימות לביקור הבא', (x.tasks || []).map(function (t) {
         return '<div class="trow2"><span>' + esc(t.t) + '<small>' + esc(t.by) + ' · ' + esc(t.at.slice(0, 5)) + '</small></span><button class="mb" onclick="taskDone(\'' + esc(x.name) + '\',\'' + esc(t.id) + '\')">בוצע</button></div>';
@@ -586,10 +591,6 @@ function drawM() {
     (SIMPLE ? '' : sec('cal', 'ביקורים אחרונים', (x.visits || []).map(function (v) {
       return '<div class="trow2"><span><b>' + esc(v.at.slice(0, 5) + ' ' + v.at.slice(11)) + ' · ' + esc(v.who) + '</b><small>' + esc(vWhat(v)) + '</small>' + (v.note ? '<small>' + esc(v.note) + '</small>' : '') + '</span></div>';
     }).join('') || '<div class="small">עוד לא נרשמו ביקורים.</div>')) +
-    sec('note', 'הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
-      : '<div class="small">' + (partner() ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
-    sec('bin', 'זבל ומים', placeBox(x, i)) +
-    sec('man', 'אנשי קשר', (contactsLine(x) || '<div class="small">אין עדיין.</div>') + (can ? '<button class="btn grey" onclick="addContact(' + i + ')">הוספת איש קשר</button>' : '')) +
     (SIMPLE ? sec('again', 'המכונה תקועה?', '<div class="small">עושים ריסטרט ידני מהאפליקציה הסינית בטלפון. אחרי שהמכונה עולה, לוחצים "ניקוי תקלה" למעלה.</div>') :
     x.zid && can ? sec('again', 'המכונה תקועה?', '<div class="small">ריבוט עובד רק כשהמכונה מחוברת לאינטרנט. לוקח כדקה.</div>' + (x.rebootLock
       ? '<button class="btn rb" disabled>ריבוט נעול עוד ' + x.rebootLock + ' דקות</button><div class="small">הרגע נעשה ריבוט. מחכים שהמכונה תעלה.</div>'
@@ -1034,7 +1035,7 @@ function ordMove(m, dir) {
 }
 function ordReset() { var t = data.route.days[0]; localStorage.removeItem(ordKey(t)); drawPlan(data); }
 // קו כתום: כמה כוסות נשארו במכונה (מתוך 75). את הפרטים רואים בלחיצה על השם
-function fillLine(s) { if (s.live == null) return ''; var p = Math.max(0, Math.min(100, Math.round(s.live / 75 * 100))); return '<div class="fline" title="' + s.live + ' כוסות"><i style="width:' + p + '%"></i></div>'; }
+function fillLine(s) { if (s.live == null) return ''; var p = Math.max(0, Math.min(100, Math.round(s.live / 75 * 100))); return '<div class="fline" title="' + s.live + ' כוסות"><i style="width:' + p + '%"></i></div><div class="small">נשארו ' + s.live + ' כוסות</div>'; }
 function ordBtns(k) { return '<span class="ord"><button onclick="ordMove(\'' + esc(k) + '\',-1)" aria-label="להקדים">▲</button><button onclick="ordMove(\'' + esc(k) + '\',1)" aria-label="לדחות">▼</button></span>'; }
 // "היום" של העובד: לפי הסדר שבחר, עם מספרים. המכונה הבאה בגדול
 function wTodayHtml(t) {
