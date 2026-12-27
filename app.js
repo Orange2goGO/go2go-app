@@ -537,6 +537,7 @@ function fillSave(i, b) {
 // ---------- דף מכונה ----------
 function wazeUrl(x) { return 'https://waze.com/ul?q=' + encodeURIComponent(x.addr || x.he || x.name) + '&navigate=yes'; }
 var curM = null; // השם במערכת של המכונה שפתוחה בדף נפרד
+function openMac(m) { var i = ((data && data.machines) || []).map(function (x) { return x.name; }).indexOf(m); if (i >= 0) showM(i); } // לחיצה על שם מכונה בסבב: הפרטים שלה (27/12)
 function showM(i) {
   curM = data.machines[i].name; editing = '';
   history.pushState({ m: curM }, '');
@@ -999,7 +1000,7 @@ function whoBadge(x) {
 function stopRow(s, x, btn, k) {
   var st = x.today ? stopState(s) : s.done, v = vGet(), w = role === 'worker' && x.type === 'work', mm = mBy(s.m) || {};
   var arrows = w && x.today && !st ? ordBtns(s.m) : '';
-  return '<div class="pstop' + (st ? ' done' : '') + '">' + arrows + '<div><b>' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (w && mm.addr && !st ? '<div class="small">' + esc(mm.addr) + '</div>' : '') + (w && !st && s.live == null ? '<div class="small">למלא עד הסוף</div>' : '') + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
+  return '<div class="pstop' + (st ? ' done' : '') + '">' + arrows + '<div><b class="mtap" onclick="openMac(\'' + esc(s.m) + '\')">' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (w && mm.addr && !st ? '<div class="small">' + esc(mm.addr) + '</div>' : '') + (w && !st && s.live == null ? '<div class="small">למלא עד הסוף</div>' : '') + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
     (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '<a class="mwz" href="' + wazeUrl(mBy(s.m) || s) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') +
     (btn && SIMPLE && !st ? '<button class="sbtn go2" data-m="' + esc(s.m) + '" onclick="markDone(this)">טיפלתי</button>' : '') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
@@ -1051,7 +1052,7 @@ function wTodayHtml(t) {
     var s = S.filter(function (x) { return x.m === key; })[0]; if (!s) return; k++;
     if (s !== first) { h += stopRow(s, t, true, k); return; }
     var x = mBy(s.m) || { name: s.m };
-    h += '<div class="vnext"><div class="row">' + ordBtns(s.m) + '<b class="vn" style="flex:1">' + k + '. ' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
+    h += '<div class="vnext"><div class="row">' + ordBtns(s.m) + '<b class="vn mtap" style="flex:1" onclick="openMac(\'' + esc(s.m) + '\')">' + k + '. ' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
       (s.live != null ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '<div class="small">למלא עד הסוף</div>') +
       (x.addr ? '<div class="small">' + esc(x.addr) + '</div>' : '') +
       (x.door ? '<div class="vis">' + ic('key') + 'קוד דלת צד: <b>' + esc(x.door) + '</b></div>' : '') + (x.water ? '<div class="small">מים: ' + esc(x.water) + '</div>' : '') + (x.trash ? '<div class="small">זבל: ' + esc(x.trash) + '</div>' : '') +
@@ -1066,7 +1067,7 @@ function todayHtml(t, can) {
   if (!can || !left.length) return h + stopsHtml(t, can);
   var s = left.filter(function (x) { return v && x.m === v.m; })[0] || left.filter(function (x) { return x.m === nextM; })[0] || left[0], x = mBy(s.m) || { name: s.m }, open = v && v.m === s.m;
   var is = mBy(s.m) ? issues(x, data).filter(function (o) { return o.p < 3 || o.i === 'star'; }) : [];
-  h += '<div class="vnext"><small>' + (open ? 'ביקור פתוח' : n ? 'המכונה הבאה' : 'מתחילים כאן') + '</small><div class="row"><b class="vn">' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
+  h += '<div class="vnext"><small>' + (open ? 'ביקור פתוח' : n ? 'המכונה הבאה' : 'מתחילים כאן') + '</small><div class="row"><b class="vn mtap" onclick="openMac(\'' + esc(s.m) + '\')">' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
     (role === 'worker' ? (x.door ? '<div class="vis">' + ic('key') + 'קוד דלת צד: <b>' + esc(x.door) + '</b></div>' : '') + (x.water ? '<div class="small">מים: ' + esc(x.water) + '</div>' : '') + (x.trash ? '<div class="small">זבל: ' + esc(x.trash) + '</div>' : '') : '') +
     (x.addr ? '<div class="small">' + esc(x.addr) + '</div>' : '') + is.slice(0, 2).map(function (o) { return '<div class="vis">' + ic(o.i) + esc(o.t) + '</div>'; }).join('') +
     ((x.tasks || []).length ? '<div class="vis">' + ic('list') + (x.tasks.length === 1 ? 'משימה: ' + esc(x.tasks[0].t) : x.tasks.length + ' משימות') + '</div>' : '') +
