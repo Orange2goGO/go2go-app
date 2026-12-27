@@ -1037,26 +1037,34 @@ function ordReset() { var t = data.route.days[0]; localStorage.removeItem(ordKey
 function fillLine(s) { if (s.live == null) return ''; var p = Math.max(0, Math.min(100, Math.round(s.live / 75 * 100))); return '<div class="fline" title="' + s.live + ' כוסות"><i style="width:' + p + '%"></i></div><div class="small">נשארו ' + s.live + ' כוסות</div>'; }
 function ordBtns(k) { return '<span class="ord"><button onclick="ordMove(\'' + esc(k) + '\',-1)" aria-label="להקדים">▲</button><button onclick="ordMove(\'' + esc(k) + '\',1)" aria-label="לדחות">▼</button></span>'; }
 // "היום" של העובד: לפי הסדר שבחר, עם מספרים. המכונה הבאה בגדול
+function packDone(t) { return !!localStorage.getItem('go2go_pack_' + t.day); }
+function packGo() { var t = data.route.days[0]; localStorage.setItem('go2go_pack_' + t.day, '1'); drawPlan(data); window.scrollTo(0, 0); }
 function wTodayHtml(t) {
-  var S = t.stops, left = S.filter(function (s) { return !stopState(s); }), n = S.length - left.length, first = left[0], k = 0, R = data.route;
+  var S = t.stops, left = S.filter(function (s) { return !stopState(s); }), n = S.length - left.length, k = 0, R = data.route;
+  var pk = !R.start || packDone(t) || n > 0; // בית האריזה נגמר: לחצו "קניתי" או שכבר טיפלו במכונה
+  var seq = ordSeq(t), big = seq.filter(function (key) { return key === '__pack' ? !pk : key !== '__home' && left.some(function (s) { return s.m === key; }); })[0];
   var h = '<div class="prog"><div class="bar"><i style="width:' + Math.round(n / S.length * 100) + '%"></i></div><b>' + (left.length ? n + ' מתוך ' + S.length : 'הכול נעשה') + '</b></div>';
   if (localStorage.getItem(ordKey(t))) h += '<div class="small" style="text-align:left;margin:4px 0"><button class="lnk" onclick="ordReset()">חזרה לסדר הקבוע</button></div>';
-  ordSeq(t).forEach(function (key) {
+  var nav = function (addr, x) { return '<a class="mb" href="' + wazeUrl(x || { addr: addr }) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a>'; };
+  seq.forEach(function (key) {
     if (key === '__pack') {
-      if (!R.start) return;
-      h += '<div class="pstop">' + ordBtns('__pack') + '<div><b>' + esc(R.start.he) + '</b><div class="small">קונים תפוזים</div></div><a class="mwz" href="' + wazeUrl({ addr: R.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a></div>';
+      if (!R.start) return; k++;
+      if (key === big) h += '<div class="vnext"><div class="row">' + ordBtns('__pack') + '<b class="vn" style="flex:1">' + k + '. ' + esc(R.start.he) + '</b><span class="pcr"><b>' + t.load + '</b> <span>ארגזים</span></span></div>' +
+        '<div class="small">לקנות ' + t.load + ' ארגזים, בערך ' + t.kg + ' ק״ג</div><div class="macts">' + nav(R.start.addr) + '<button class="mb on" onclick="packGo()">' + ic('ok') + ' קניתי</button></div></div>';
+      else h += '<div class="pstop' + (pk ? ' done' : '') + '">' + (pk ? '' : ordBtns('__pack')) + '<div><b>' + k + '. ' + esc(R.start.he) + '</b><div class="small">לקנות ' + t.load + ' ארגזים</div></div>' + (pk ? '<span class="pdone">' + ic('ok') + 'קניתי</span>' : '<a class="mwz" href="' + wazeUrl({ addr: R.start.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') + '</div>';
       return;
     }
     if (key === '__home') {
-      h += '<div class="pstop">' + ordBtns('__home') + '<div><b>' + esc(R.homeDrop.he) + '</b><div class="small">להשאיר ' + t.leave + ' ארגזים · ' + esc(R.homeDrop.addr) + '</div></div><a class="mwz" href="' + wazeUrl({ addr: R.homeDrop.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a><button class="sbtn go2" onclick="homeBox(\'add\',' + t.leave + ')">השארתי</button></div>';
+      k++;
+      h += '<div class="pstop">' + ordBtns('__home') + '<div><b>' + k + '. ' + esc(R.homeDrop.he) + '</b><div class="small">להשאיר ' + t.leave + ' ארגזים</div></div><a class="mwz" href="' + wazeUrl({ addr: R.homeDrop.addr }) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a><button class="sbtn go2" onclick="homeBox(\'add\',' + t.leave + ')">השארתי</button></div>';
       return;
     }
     var s = S.filter(function (x) { return x.m === key; })[0]; if (!s) return; k++;
-    if (s !== first) { h += stopRow(s, t, true, k); return; }
+    if (key !== big) { h += stopRow(s, t, true, k); return; }
     var x = mBy(s.m) || { name: s.m };
     h += '<div class="vnext"><div class="row">' + ordBtns(s.m) + '<b class="vn mtap" style="flex:1" onclick="openMac(\'' + esc(s.m) + '\')">' + k + '. ' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
       fillLine(s) +
-      '<div class="macts"><a class="mb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a><button class="mb on" data-m="' + esc(s.m) + '" onclick="markDone(this)">' + ic('ok') + ' טיפלתי בה</button></div></div>';
+      '<div class="macts">' + nav('', x) + '<button class="mb on" data-m="' + esc(s.m) + '" onclick="markDone(this)">' + ic('ok') + ' טיפלתי בה</button></div></div>';
   });
   return h;
 }
