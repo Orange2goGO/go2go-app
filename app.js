@@ -308,8 +308,7 @@ function contactsLine(x) {
 // פרטי המקום: טופס אחד לכל מכונה, ואפשר לעבור ממכונה למכונה
 function placeMiss(x) { return !x.trash || !x.water || !(x.contacts || []).length; }
 function placeBox(x, i) {
-  return '<div class="notes" style="border-right-color:var(--green)"><b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br><b>מים:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '<br><b>קוד דלת צד:</b> ' + (x.door ? esc(x.door) : '<span class="small">לא נכתב</span>') + '</div>' +
-    (viewOnly() ? '' : '<button class="btn grey" onclick="placeEdit(' + i + ')">עריכה</button>');
+  return '<div class="notes" style="border-right-color:var(--green)"><b>זבל:</b> ' + (x.trash ? esc(x.trash) : '<span class="small">לא נכתב</span>') + '<br><b>מים:</b> ' + (x.water ? esc(x.water) : '<span class="small">לא נכתב</span>') + '<br><b>קוד דלת צד:</b> ' + (x.door ? esc(x.door) : '<span class="small">לא נכתב</span>') + '</div>';
 }
 function placeEdit(i, all) {
   var x = data.machines[i], has = (x.contacts || []).length;
@@ -555,7 +554,7 @@ function drawM() {
   var is = issues(x, data), c = cupsOf(x), k = missCrates(x), n = netOf(x), p = payOf(x);
   var dd = x.cleanDays, cleanTxt = dd == null ? 'עוד לא נרשם' : dd === 0 ? 'היום' : dd === 1 ? 'אתמול' : 'לפני ' + dd + ' ימים';
   var rf = x.refill, rfTxt = !rf ? 'עוד לא זוהה' : (rf.days === 0 ? 'היום' : rf.days === 1 ? 'אתמול' : 'לפני ' + rf.days + ' ימים') + (rf.who ? ' · ' + esc(rf.who) : '');
-  var sec = function (icon, title, body) { return '<div class="sec"><div class="sect">' + ic(icon) + title + '</div>' + body + '</div>'; };
+  var sec = function (icon, title, body, edit) { return '<div class="sec"><div class="sect">' + ic(icon) + title + (edit && can ? '<button class="pen" aria-label="עריכה" onclick="' + edit + '">✏️</button>' : '') + '</div>' + body + '</div>'; }; // ✏️ בצד הכותרת במקום כפתור גדול (27/12)
   var row = function (icon, t, v, cl) { return '<div class="r"><span>' + ic(icon) + t + '</span><b class="' + (cl || '') + '">' + v + '</b></div>'; };
   var estWhy = !c || !c.est ? '' : (x.est.from === 'fill' ? 'מילאו ל-' + x.est.base + ' כוסות' : 'היו ' + x.est.base + ' כוסות כשהתנתקה') + ', ומאז ירדו כוסות לפי ' + (x.est.by === 'pay' ? 'העסקאות במסופון.' : 'קצב המכירות הרגיל.');
   var h = '<div class="mhead"><button class="back" aria-label="חזרה" onclick="closeM()">→</button><b>' + he + '</b>' +
@@ -572,10 +571,10 @@ function drawM() {
     '<a class="btn wzb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + 'ניווט בוויז</a>' +
     (x.addr ? '<div class="small" style="text-align:center">' + esc(x.addr) + '</div>' : '') +
     // 27/12: אחרי הניווט קודם מה שצריך במקום (זבל, מים, אנשי קשר, הערות), ורק אחר כך מצב המכונה ודיפ קלין
-    sec('bin', 'זבל ומים', placeBox(x, i)) +
-    sec('man', 'אנשי קשר', (contactsLine(x) || '<div class="small">אין עדיין.</div>') + (can ? '<button class="btn grey" onclick="addContact(' + i + ')">הוספת איש קשר</button>' : '')) +
+    sec('bin', 'זבל ומים', placeBox(x, i), 'placeEdit(' + i + ')') +
+    sec('man', 'אנשי קשר', contactsLine(x) || '<div class="small">אין עדיין.</div>', 'addContact(' + i + ')') +
     sec('note', 'הערות למקום', x.notes ? '<div class="notes">' + esc(x.notes).replace(/\n/g, '<br>') + '</div>'
-      : '<div class="small">' + (partner() ? 'אין עדיין. אפשר לכתוב דרך "עריכה" למעלה.' : 'אין הערות.') + '</div>') +
+      : '<div class="small">אין הערות.</div>', partner() ? 'editM(\'' + esc(x.name) + '\');drawM()' : '') +
     '<div class="rows">' +
     row('net', 'אינטרנט', netTxt(x), n.on ? '' : 'red').replace('<span>', '<span class="' + (n.on ? 'wfg' : 'wfr') + '">') +
     row('card', 'מסופון', '<i class="sd ' + p[0] + '"></i>' + p[1]) +
