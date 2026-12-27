@@ -1741,6 +1741,15 @@ function callReport() {
     overlay(h + '<button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
   }).catch(function (e) { overlay(''); toast(e.message); });
 }
+// מה להגיד בשיחה (27/12): פתיחה לנייד של האחראית, או למרכזייה
+function leadSay(x) {
+  var me = myName() || '', who = (x.note || '').match(/👤\s*(?:לבקש את:\s*)?([^–\n]+?)\s*–\s*([^(\n]+)/), nm = who ? who[1].trim() : '', job = who ? who[2].trim() : (LEAD_WHO[x.type] || 'מנהל המקום');
+  var sw = /מרכזייה/.test((x.note || '') + (x.src || '')) || !/\((נייד|טלפון ישיר)/.test(x.note || ''), I = me === 'יובל' ? me + ', הבעלים של go2go' : me && role === 'admin' ? me + ', אחד הבעלים של go2go' : (me || '') + ' מ־go2go';
+  var b = function (t) { return '<bdi>' + esc(t) + '</bdi>'; };
+  var open = sw ? '"היי, מדבר ' + esc(I) + '. אני מחפש את ' + (nm ? b(nm) + ', ' : '') + esc(job) + '. אפשר להעביר?"<br><small>אם שואלים בקשר למה: "הטבה לעובדים, מכונה למיץ תפוזים טבעי במשרד."</small>'
+    : '"היי' + (nm ? ' ' + b(nm.split(' ')[0]) : '') + '? מדבר ' + esc(I) + '. אני מתקשר אישית בקשר ל' + b(x.name) + '. אנחנו מציבים בחברות מכונה שסוחטת מיץ תפוזים טבעי במקום, ומטפלים בה מא׳ ועד ת׳. יש לך דקה?"';
+  return '<details class="lsay"><summary>מה להגיד' + (sw ? ' (מרכזייה)' : ' (נייד אישי)') + '</summary><p>' + open + '</p><p>"אנחנו כבר עובדים עם גופים גדולים: קבוצת עזריאלי, הרכבת הקלה וחברות הייטק גדולות כמו פרטנר. אפשר לקפוץ אליכם לעשר דקות, להראות ולטעום?"</p><p><small>"תשלח פרטים" → שליחת פרטים + לחזור בעוד יומיים. "לא מעניין" → תודה, לא רלוונטי.</small></p></details>';
+}
 function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
   var all = d.leads, today = ymd(new Date());
@@ -1766,8 +1775,10 @@ function drawLeads(d, keepFocus) {
   var cards = pageList.map(function (x) {
     var st = x.status === 'חדש' ? '' : '<span class="lst" style="background:' + (LEAD_CLR[x.status] || '#F4F1ED') + '">' + esc(x.status) + '</span>';
     return '<div class="card lcard"><div class="row"><div class="name">' + (x.added && (Date.now() - new Date(x.added).getTime()) < 7 * 864e5 && x.status === 'חדש' ? 'חדש · ' : '') + esc(x.name) + '</div>' + st + '</div>' +
-      '<div class="small">' + esc(x.city) + (x.who ? ' · טיפל: ' + esc(x.who) : '') + (role === 'admin' && x.owner ? ' · של ' + esc(x.owner) : '') + '</div>' +
+      '<div class="small">' + [x.type, x.size, x.city].filter(Boolean).map(esc).join(' · ') + (x.who ? ' · טיפל: ' + esc(x.who) : '') + (role === 'admin' && x.owner ? ' · של ' + esc(x.owner) : '') + '</div>' +
+      (x.about ? '<div class="labout">' + esc(x.about) + '</div>' : '') +
       dueTxt(x) +
+      leadSay(x) +
       (/👤/.test(x.note || '') ? '' : '<div class="lwho">לבקש: <b>' + esc(LEAD_WHO[x.type] || 'מנהל המקום') + '</b></div>') +
       (x.note ? '<div class="lnote">' + esc(x.note.split('\n')[0]) + '</div>' : '') +
       '<div class="lbtns"><a class="lb call" href="tel:' + esc(String(x.phone).replace(/[^0-9*+]/g, '')) + '">' + ic('tel') + ' <bdi>' + esc(x.phone) + '</bdi></a>' +
