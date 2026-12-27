@@ -1031,11 +1031,13 @@ function ordMove(m, dir) {
   if (i < 0 || j < 0 || j >= L.length) return;
   L[i] = L[j]; L[j] = m; localStorage.setItem(ordKey(t), JSON.stringify(L)); nextM = ''; drawPlan(data);
 }
+function ordReset() { var t = data.route.days[0]; localStorage.removeItem(ordKey(t)); drawPlan(data); }
 function ordBtns(k) { return '<span class="ord"><button onclick="ordMove(\'' + esc(k) + '\',-1)" aria-label="להקדים">▲</button><button onclick="ordMove(\'' + esc(k) + '\',1)" aria-label="לדחות">▼</button></span>'; }
 // "היום" של העובד: לפי הסדר שבחר, עם מספרים. המכונה הבאה בגדול
 function wTodayHtml(t) {
   var S = t.stops, left = S.filter(function (s) { return !stopState(s); }), n = S.length - left.length, first = left[0], k = 0, R = data.route;
   var h = '<div class="prog"><div class="bar"><i style="width:' + Math.round(n / S.length * 100) + '%"></i></div><b>' + (left.length ? n + ' מתוך ' + S.length : 'הכול נעשה') + '</b></div>';
+  if (localStorage.getItem(ordKey(t))) h += '<div class="small" style="text-align:left;margin:4px 0"><button class="lnk" onclick="ordReset()">חזרה לסדר הקבוע</button></div>';
   ordSeq(t).forEach(function (key) {
     if (key === '__pack') {
       if (!R.start) return;
