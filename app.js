@@ -1000,7 +1000,7 @@ function whoBadge(x) {
 function stopRow(s, x, btn, k) {
   var st = x.today ? stopState(s) : s.done, v = vGet(), w = role === 'worker' && x.type === 'work', mm = mBy(s.m) || {};
   var arrows = w && x.today && !st ? ordBtns(s.m) : '';
-  return '<div class="pstop' + (st ? ' done' : '') + '">' + arrows + '<div><b class="mtap" onclick="openMac(\'' + esc(s.m) + '\')">' + (k ? k + '. ' : '') + esc(s.he) + '</b>' + (w && mm.addr && !st ? '<div class="small">' + esc(mm.addr) + '</div>' : '') + (w && !st && s.live == null ? '<div class="small">למלא עד הסוף</div>' : '') + (x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
+  return '<div class="pstop' + (st ? ' done' : '') + '">' + arrows + '<div><b class="mtap" onclick="openMac(\'' + esc(s.m) + '\')">' + (k ? k + '. ' : '') + esc(s.he) + '</b>'+ (w && !st ? fillLine(s) : '') + (!w && x.today && s.live != null && !st ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '') + '</div><div class="pcr"><b>' + s.crates + '</b><span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></div>' +
     (st ? '<span class="pdone">' + ic('ok') + esc(st) + '</span>' : '<a class="mwz" href="' + wazeUrl(mBy(s.m) || s) + '" target="_blank" rel="noopener" aria-label="ניווט בוויז">' + ic('car') + '</a>') +
     (btn && SIMPLE && !st ? '<button class="sbtn go2" data-m="' + esc(s.m) + '" onclick="markDone(this)">טיפלתי</button>' : '') +
     (btn && !SIMPLE && (!st || (s.auto && !s.done && x.type === 'owner' && !qVisit(s.m))) ? '<button class="sbtn go2" onclick="openVisit(\'' + esc(s.m) + '\')">' + (v && v.m === s.m ? 'להמשיך' : st ? 'לרשום' : 'הגעתי') + '</button>' : '') + '</div>';
@@ -1033,6 +1033,8 @@ function ordMove(m, dir) {
   L[i] = L[j]; L[j] = m; localStorage.setItem(ordKey(t), JSON.stringify(L)); nextM = ''; drawPlan(data);
 }
 function ordReset() { var t = data.route.days[0]; localStorage.removeItem(ordKey(t)); drawPlan(data); }
+// קו כתום: כמה כוסות נשארו במכונה (מתוך 75). את הפרטים רואים בלחיצה על השם
+function fillLine(s) { if (s.live == null) return ''; var p = Math.max(0, Math.min(100, Math.round(s.live / 75 * 100))); return '<div class="fline" title="' + s.live + ' כוסות"><i style="width:' + p + '%"></i></div>'; }
 function ordBtns(k) { return '<span class="ord"><button onclick="ordMove(\'' + esc(k) + '\',-1)" aria-label="להקדים">▲</button><button onclick="ordMove(\'' + esc(k) + '\',1)" aria-label="לדחות">▼</button></span>'; }
 // "היום" של העובד: לפי הסדר שבחר, עם מספרים. המכונה הבאה בגדול
 function wTodayHtml(t) {
@@ -1053,9 +1055,7 @@ function wTodayHtml(t) {
     if (s !== first) { h += stopRow(s, t, true, k); return; }
     var x = mBy(s.m) || { name: s.m };
     h += '<div class="vnext"><div class="row">' + ordBtns(s.m) + '<b class="vn mtap" style="flex:1" onclick="openMac(\'' + esc(s.m) + '\')">' + k + '. ' + esc(s.he) + '</b><span class="pcr"><b>' + s.crates + '</b> <span>' + (s.crates === 1 ? 'ארגז' : 'ארגזים') + '</span></span></div>' +
-      (s.live != null ? '<div class="small">יש בה עכשיו ' + s.live + ' כוסות</div>' : '<div class="small">למלא עד הסוף</div>') +
-      (x.addr ? '<div class="small">' + esc(x.addr) + '</div>' : '') +
-      (x.door ? '<div class="vis">' + ic('key') + 'קוד דלת צד: <b>' + esc(x.door) + '</b></div>' : '') + (x.water ? '<div class="small">מים: ' + esc(x.water) + '</div>' : '') + (x.trash ? '<div class="small">זבל: ' + esc(x.trash) + '</div>' : '') +
+      fillLine(s) +
       '<div class="macts"><a class="mb" href="' + wazeUrl(x) + '" target="_blank" rel="noopener">' + ic('car') + ' ניווט</a><button class="mb on" data-m="' + esc(s.m) + '" onclick="markDone(this)">' + ic('ok') + ' טיפלתי בה</button></div></div>';
   });
   return h;
