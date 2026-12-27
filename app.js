@@ -1744,11 +1744,11 @@ function callReport() {
 // מה להגיד בשיחה (27/12): פתיחה לנייד של האחראית, או למרכזייה
 function leadSay(x) {
   var me = myName() || '', who = (x.note || '').match(/👤\s*(?:לבקש את:\s*)?([^–\n]+?)\s*–\s*([^(\n]+)/), nm = who ? who[1].trim() : '', job = who ? who[2].trim() : (LEAD_WHO[x.type] || 'מנהל המקום');
-  var sw = /מרכזייה/.test((x.note || '') + (x.src || '')) || !/\((נייד|טלפון ישיר)/.test(x.note || ''), I = me === 'יובל' ? me + ', הבעלים של go2go' : me && role === 'admin' ? me + ', אחד הבעלים של go2go' : (me || '') + ' מ־go2go';
+  var sw = /מרכזייה/.test((x.note || '') + (x.src || '')) || !/\((נייד|טלפון ישיר)/.test(x.note || ''), I = me === 'יובל' ? me + ', הבעלים של orange2go מקבוצת go2go' : me && role === 'admin' ? me + ', אחד הבעלים של orange2go מקבוצת go2go' : (me || '') + ' מ־orange2go';
   var b = function (t) { return '<bdi>' + esc(t) + '</bdi>'; };
-  var open = sw ? '"היי, מדבר ' + esc(me || 'יובל') + ' מ־go2go. אפשר את ' + (nm ? b(nm) : esc(job)) + '?"<br><small>אם שואלים בקשר למה: "רווחת עובדים."</small>'
-    : '"היי' + (nm ? ' ' + b(nm.split(' ')[0]) : '') + ', מדבר ' + esc(I) + '. אנחנו מציבים עמדות מיץ טבעי סחוט טרי בחברות מובילות. יש לך דקה?"';
-  return '<details class="lsay"><summary>מה להגיד</summary><p>' + open + '</p><p>"אנחנו כבר בעזריאלי, ברכבת הקלה ובחברות הייטק. אפשר לקבוע עשר דקות להציג לך?"</p></details>';
+  var open = sw ? '"היי, מדבר ' + esc(me || 'יובל') + ' מ־orange2go. אפשר את ' + (nm ? b(nm) + ', ' : '') + esc(job) + '?"<br><small>אם שואלים בקשר למה: "בנושא רווחת עובדים."</small>'
+    : '"היי' + (nm ? ' ' + b(nm.split(' ')[0]) : '') + ', מדבר ' + esc(I) + '. אנחנו מציבים בחברות מובילות עמדות מיץ טבעי, סחוט טרי מול העיניים, כחלק מרווחת העובדים. יש לך דקה?"';
+  return '<details class="lsay"><summary>מה להגיד</summary><p>' + open + '</p><p>"אנחנו מטפלים בהכול: מילוי, ניקיון ותחזוקה. מהצד שלכם צריך רק פינה ושקע חשמל."</p><p>"אנחנו כבר עובדים עם קבוצת עזריאלי, הרכבת הקלה וחברות הייטק מובילות. אשמח לקבוע עשר דקות להציג לך את העמדה. מתי נוח לך?"</p></details>';
 }
 function drawLeads(d, keepFocus) {
   var box = $('leads'); if (!box || !d || !d.leads) return;
