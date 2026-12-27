@@ -1595,7 +1595,8 @@ function myName(need) {
   if (!n && need) askName().then(function (x) { if (x) toast('השם נשמר. עכשיו ללחוץ שוב'); });
   return n;
 }
-function leadFilter(f) { leadF = f; leadPg = 0; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
+var leadPicked = false;
+function leadFilter(f) { leadPicked = true; leadF = f; leadPg = 0; localStorage.setItem('go2go_leadf', f); drawLeads(data); }
 function leadSearch(v) { leadQs = v; leadPg = 0; drawLeads(data, true); }
 var LEAD_WHO = { 'בית חולים / מרכז רפואי': 'מנהל התפעול או הרכש', 'אוניברסיטה / מכללה': 'אגף נכסים או דיקנאט הסטודנטים', 'בניין משרדים': 'חברת הניהול של הבניין', 'קניון / מרכז מסחרי': 'מנהל הקניון או מנהל השיווק', 'חברה': 'מנהל רווחה, משאבי אנוש או אדמיניסטרציה', 'בריכה / קאנטרי': 'מנהל המקום', 'חדר כושר / מרכז ספורט': 'בעל המקום או המנהל' };
 var LEAD_TODO = ['חדש', 'לא ענה', 'לחזור', 'נשלחו פרטים', 'פגישה'];
@@ -1640,6 +1641,8 @@ function drawLeads(d, keepFocus) {
   var FU = ['לא ענה', 'לחזור', 'נשלחו פרטים'];
   var isFU = function (x) { return x.due && FU.indexOf(x.status) >= 0; };
   var F = [['הכל', function (x) { return x.status !== 'לא רלוונטי'; }], ['להמשך טיפול', isFU], ['פגישות', function (x) { return x.status === 'פגישה'; }], ['שהוספתי', function (x) { return /^נוסף ע״י/.test(x.source || ''); }]];
+  var me = role === 'admin' ? myName() : ''; // לידים שלי (27/12): ליובל יש רשימה משלו
+  if (me && all.some(function (x) { return x.owner === me; })) { F.unshift(['שלי', function (x) { return x.owner === me && x.status !== 'לא רלוונטי'; }]); if (!leadPicked) leadF = 'שלי'; }
   if (!F.some(function (f) { return f[0] === leadF; })) leadF = 'הכל';
   var fn = F.filter(function (f) { return f[0] === leadF; })[0][1];
   var chipsH = F.map(function (f) { var n = all.filter(f[1]).length; return '<button class="chip' + (f[0] === leadF ? ' on' : '') + (f[0] === 'להמשך טיפול' && all.some(function (x) { return isFU(x) && isDue(x); }) ? ' hot' : '') + '" onclick="leadFilter(\'' + f[0] + '\')">' + f[0] + ' (' + n + ')</button>'; }).join('');
@@ -1647,8 +1650,8 @@ function drawLeads(d, keepFocus) {
   var list = all.filter(function (x) { return q ? (x.name + ' ' + x.city + ' ' + (x.note || '')).indexOf(q) >= 0 : fn(x); });
   var mob = function (x) { return /^(05|\+?9725)/.test(String(x.phone || '').replace(/[^0-9+]/g, '')) ? 0 : 1; };
   list.sort(function (a, b) {
-    if (leadF === 'הכל') { var s = (a.status === 'חדש' ? 0 : 1) - (b.status === 'חדש' ? 0 : 1); if (s) return s; }
-    var m = mob(a) - mob(b); if (m && leadF === 'הכל') return m;
+    if (leadF === 'הכל' || leadF === 'שלי') { var s = (a.status === 'חדש' ? 0 : 1) - (b.status === 'חדש' ? 0 : 1); if (s) return s; }
+    var m = mob(a) - mob(b); if (m && (leadF === 'הכל' || leadF === 'שלי')) return m;
     var c = (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0; return c || m;
   });
   var pages = Math.max(1, Math.ceil(list.length / LEAD_PAGE)); if (leadPg >= pages) leadPg = pages - 1;
