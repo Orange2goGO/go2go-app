@@ -162,6 +162,7 @@ function calBtn(x) {
 
 // ---------- לשוניות ----------
 function tab(t) {
+  if (t === 'print') { if (partner()) finPrev(); else tab('plan'); return; } // מהתראת ה-1 לחודש
   if (t === 'att' && role !== 'worker') t = 'plan'; // לשותפים אין נוכחות. לעובד (27/12): נוכחות בעמוד משלה
   if (role === 'worker' && t === 'alerts') t = 'plan'; // לעובד: נוכחות, סבב, מכונות, מחסן
   ['att', 'dash', 'mac', 'plan', 'inv', 'sales', 'lead', 'alerts'].forEach(function (x) {
@@ -620,6 +621,7 @@ function alIcon(t) { return /מנותקת|חזרה לפעול|לא מתעדכנ�
 function alGo(i) {
   var a = data.alerts[i], k = alIcon(a.title), j = -1;
   data.machines.forEach(function (x, n) { if (x.he && a.title.indexOf(x.he) >= 0) j = n; });
+  if (/רואה החשבון/.test(a.title)) { finPrev(); return; }
   if (j >= 0) showM(j); else if (k === 'cal') tab('plan'); else if (k === 'cup') tab('inv'); else if (k === 'list' && role === 'admin') tab('lead'); else tab('mac');
 }
 function drawAlerts(d) {
@@ -721,7 +723,7 @@ function start() {
   ['mac', 'plan', 'inv', 'alerts'].forEach(function (x) { $('n-' + x).style.display = role === 'sales' ? 'none' : ''; });
   var q = new URLSearchParams(location.search).get('tab');
   var t = pendingTake ? 'inv' : q || (role === 'admin' ? (SIMPLE ? 'mac' : 'dash') : localStorage.getItem('go2go_tab') || 'plan');
-  if ((t === 'sales' || t === 'lead' || t === 'dash') && role !== 'admin') t = 'mac';
+  if ((t === 'sales' || t === 'lead' || t === 'dash' || t === 'print') && role !== 'admin') t = 'mac';
   if (SIMPLE && role === 'admin' && (t === 'dash' || (t === 'lead' && viewOnly()))) t = 'mac';
   if (role === 'sales') t = 'lead';
   $('clock').style.display = role === 'worker' ? '' : 'none'; // שעון נוכחות: רק לעובד
@@ -737,7 +739,7 @@ function start() {
     $('n-plan').lastChild.textContent = 'סבב'; $('n-plan').firstChild.innerHTML = ic('car');
     $('n-sales').style.display = yv ? '' : 'none'; $('n-alerts').style.display = yv ? '' : 'none';
     if (!q && !pendingTake) t = 'plan';
-    if (!yv && (t === 'alerts' || t === 'sales')) t = 'plan';
+    if (!yv && (t === 'alerts' || t === 'sales' || t === 'print')) t = 'plan';
   }
   tab(t);
   if (role !== 'sales') pushBar();
@@ -1269,7 +1271,7 @@ function drawPlan(d) {
     '<button onclick="homeBox(\'set\')">לתקן את הכמות</button></div>') +
     (h.at ? '<div class="small" style="text-align:center">עודכן ' + esc(h.at) + ' על ידי ' + esc(h.who) + '</div>' : '') + '</div>';
   if (role !== 'worker') html += weekStrip(R); // לעובד: רק היום
-  if (role === 'worker') html += '<button class="btn grey" style="margin-top:12px" onclick="wExpBox()">' + ic('note') + ' צילום חשבונית</button>';
+  html += '<button class="btn grey" style="margin-top:12px" onclick="' + (role === 'worker' ? 'wExpBox' : 'expBox') + '()">' + ic('note') + (role === 'worker' ? ' צילום חשבונית' : ' העלאת חשבונית') + '</button>'; // כולם מעלים, גם אבא (27/12)
   box.innerHTML = html;
   if (wkOpen) drawWeek();
 }
@@ -1515,18 +1517,118 @@ function drawFinSimple(d, box) { // כספים פשוט (בקשת המשתמש 2
       return '<div class="row trow"><span>' + esc(m.he) + '</span><span>' + (m.miss.length && !m.c ? 'אין נתונים' : cupTxt(m.c) + ' · ' + nis(m.a)) + '</span></div>';
     }).join('') +
     (v.miss.length ? '<div class="small" style="margin-top:6px">מכונה מנותקת לא שולחת מכירות, אז המספר שלה חסר.</div>' : '') + '</div>';
-  // חשבוניות
-  if (d.fin && !d.fin.error) finCache = d.fin;
-  var ff = finCache;
-  if (partner()) h += '<button class="btn" onclick="expBox()">' + ic('note') + ' העלאת חשבונית</button>';
-  if (ff && ff.items && ff.items.length) h += '<div class="sect">חשבוניות החודש</div>' + ff.items.map(function (x) {
-    return '<div class="exp"><div><b>' + nis(x.amount) + '</b> · ' + esc(x.vendor) +
-      '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
+  // חודש אחד במקום אחד: הכנסות נייאקס, חשבוניות והדפסה (27/12)
+  if (d.fin && !d.fin.error && (!finMonth || d.fin.month === finMonth)) finCache = d.fin;
+  var ff = finCache; if (!ff) { box.innerHTML = h; return; }
+  var N = ff.nayax, cur = S.days[20].slice(0, 7), its = ff.items || [];
+  h += '<div class="finhead"><div class="mnav"><button aria-label="חודש קודם" onclick="finGo(-1)">‹</button><span>' + monthHe(ff.month) + '</span>' +
+    (ff.month < cur ? '<button aria-label="חודש הבא" onclick="finGo(1)">›</button>' : '<span style="width:44px"></span>') + '</div>' +
+    '<div class="finnums"><div><b>' + (N && N.on ? nis(N.amount) : 'לא מחובר') + '</b><span>הכנסות נייאקס</span></div><div><b>' + nis(ff.expenses) + '</b><span>' + its.length + ' חשבוניות</span></div></div>' +
+    (N && N.on && N.miss ? '<div class="small red">' + naxMissTxt(N) + '</div>' : '') +
+    '<button class="btn" onclick="printBox()">הדפסה לרואה החשבון</button></div>';
+  if (partner()) h += '<button class="btn grey" onclick="expBox()">' + ic('note') + ' העלאת חשבונית</button>';
+  h += its.map(function (x) {
+    var nof = x.file === false;
+    return '<div class="exp"><div><b>' + (x.amount > 0 ? nis(x.amount) : '<span class="red">חסר סכום</span>') + '</b> · ' + esc(x.vendor) +
+      '<div class="small">' + esc(x.date.split('-').reverse().slice(0, 2).join('/')) + (x.no ? ' · מס׳ ' + esc(x.no) : '') + (x.by ? ' · ' + esc(x.by) : '') + (x.note ? ' · ' + esc(x.note) : '') + (nof ? ' · <span class="red">חסר קובץ</span>' : '') + '</div></div>' +
       (x.url ? '<a href="' + esc(x.url) + '" target="_blank" aria-label="פתיחת החשבונית">' + ic('note') + '</a>' : '') +
       (partner() ? '<button aria-label="עריכה" onclick="expEditBox(\'' + esc(x.id) + '\')">ערוך</button><button aria-label="מחיקה" onclick="expDel(\'' + esc(x.id) + '\')">' + ic('bin') + '</button>' : '') + '</div>';
-  }).join('');
-  if (ff && ff.folder) h += '<a class="btn grey" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(ff.folder) + '" target="_blank">תיקיית החשבוניות</a>';
+  }).join('') || '<div class="none">אין חשבוניות בחודש הזה.</div>';
   box.innerHTML = h;
+}
+function naxMissTxt(N) { return 'חסרים נתונים מנייאקס: ' + N.machines.filter(function (m) { return m.miss.length; }).map(function (m) { return m.name + ' ' + (m.miss.length === 1 ? 'יום אחד' : m.miss.length + ' ימים'); }).join(', '); }
+// מהתראת ה-1 לחודש: פותח את כספים על החודש הקודם
+function finPrev() {
+  tab('sales'); var t = ymd(new Date()).slice(0, 7), y = +t.slice(0, 4), m = +t.slice(5) - 1; if (!m) { m = 12; y--; }
+  finLoad(y + '-' + ('0' + m).slice(-2));
+}
+
+// ---------- הדפסה לרואה החשבון: קובץ אחד, דף סיכום ואחריו כל החשבוניות ----------
+var prBlob = null;
+function pdfLib() {
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'lib/pdf-lib.min.js'; s.onload = function () { ok(window.PDFLib); }; s.onerror = function () { s.remove(); no(new Error('אין קליטה כרגע. לנסות שוב בעוד רגע')); }; document.head.appendChild(s); });
+}
+function b64bytes(b) { var t = atob(b), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function prSay(t) { var x = $('pr-s'); if (x) x.textContent = t; }
+function nis2(n) { return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₪'; }
+function printBox() {
+  var f = finCache; if (!f) return; prBlob = null;
+  overlay('<div class="ovn">הדפסה לרואה החשבון</div><div style="text-align:center"><b>' + monthHe(f.month) + '</b></div><div id="pr-s" class="small" style="text-align:center;margin:10px 0" role="status">מכין את הקובץ...</div>' +
+    '<button class="btn" id="pr-go" disabled onclick="prOpen()">פתיחה להדפסה</button><button class="btn grey" onclick="overlay(\'\')">סגירה</button>');
+  prMake(f).then(function (r) {
+    if (!$('pr-go')) return;
+    prBlob = r.blob; $('pr-go').disabled = false;
+    prSay('מוכן: ' + r.pages + ' דפים.' + (r.bad.length ? ' ' + r.bad.length + ' חשבוניות לא נכנסו, והן רשומות בדף הראשון.' : ''));
+  }).catch(function (e) { prSay('שגיאה: ' + e.message); });
+}
+function prOpen() {
+  if (!prBlob) return;
+  var n = 'orange2go-' + finCache.month + '.pdf', file = window.File ? new File([prBlob], n, { type: 'application/pdf' }) : null, phone = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  if (phone && file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+  var u = URL.createObjectURL(prBlob), a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+}
+function prMake(f) {
+  var its = f.items.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), bad = [], got = [], P;
+  return pdfLib().then(function (L) {
+    P = L; var i = 0;
+    var next = function () {
+      if (i >= its.length) return;
+      var x = its[i++];
+      if (!x.file) { bad.push([x, 'אין קובץ']); return next(); }
+      prSay('טוען חשבונית ' + i + ' מתוך ' + its.length);
+      return api({ api: 'invfile', id: x.id }).then(function (r) {
+        var u = b64bytes(r.data);
+        if (/pdf/.test(r.type)) return P.PDFDocument.load(u).then(function (d) { got.push([x, d]); });
+        if (!/jpe?g|png/.test(r.type)) throw new Error('סוג');
+        return P.PDFDocument.create().then(function (d) { // תמונה: דף אחד, בגודל הכי גדול שנכנס
+          return (/png/.test(r.type) ? d.embedPng(u) : d.embedJpg(u)).then(function (im) {
+            var s = Math.min(545 / im.width, 792 / im.height), p = d.addPage([595, 842]);
+            p.drawImage(im, { x: (595 - im.width * s) / 2, y: (842 - im.height * s) / 2, width: im.width * s, height: im.height * s });
+            return d.save();
+          }).then(function (b) { return P.PDFDocument.load(b); }).then(function (d2) { got.push([x, d2]); });
+        });
+      }).catch(function (e) { if (e.net) throw e; bad.push([x, 'להדפיס לבד']); }).then(next);
+    };
+    return next();
+  }).then(function () { return Promise.all([P.PDFDocument.create(), prCover(f, its, bad)]); }).then(function (r) {
+    var out = r[0];
+    return r[1].reduce(function (p, c) { return p.then(function () { return out.embedPng(c); }).then(function (im) { out.addPage([595, 842]).drawImage(im, { x: 0, y: 0, width: 595, height: 842 }); }); }, Promise.resolve())
+      .then(function () { return got.reduce(function (p, g) { return p.then(function () { return out.copyPages(g[1], g[1].getPageIndices()); }).then(function (ps) { ps.forEach(function (x) { out.addPage(x); }); }); }, Promise.resolve()); })
+      .then(function () { return out.save(); }).then(function (b) { return { blob: new Blob([b], { type: 'application/pdf' }), pages: out.getPageCount(), bad: bad }; });
+  });
+}
+// דף הסיכום מצויר כתמונה, כדי שהעברית תצא נכון בכל מדפסת
+function prCover(f, its, bad) {
+  var W = 1240, H = 1754, R = W - 90, pages = [], g, y, N = f.nayax;
+  var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('400 26px "Noto Sans Hebrew"', 'א'), document.fonts.load('800 26px "Noto Sans Hebrew"', 'א')]).catch(function () {}) : Promise.resolve();
+  var page = function () {
+    var c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); pages.push(c);
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); g.fillStyle = '#FF6B00'; g.fillRect(0, 0, W, 16); g.direction = 'rtl'; y = 110;
+  };
+  var txt = function (t, x, size, w, col, al, max) { g.font = (w || 400) + ' ' + size + 'px "Noto Sans Hebrew", Arial, sans-serif'; g.fillStyle = col || '#214C39'; g.textAlign = al || 'right'; t = String(t); if (max) { while (g.measureText(t).width > max && t.length > 2) t = t.slice(0, -2) + '…'; } g.fillText(t, x, y); };
+  var line = function () { g.fillStyle = '#ECE6DF'; g.fillRect(90, y + 14, W - 180, 2); };
+  var room = function (n) { if (y + n > H - 80) page(); };
+  var head = function (t, sum) { room(150); y += 50; txt(t, R, 34, 800); if (sum) txt(sum, 90, 34, 800, '#214C39', 'left'); y += 14; g.fillStyle = '#FF6B00'; g.fillRect(90, y, W - 180, 3); y += 44; };
+  return fonts.then(function () {
+    page(); txt('הכנסות וחשבוניות', R, 54, 800); y += 56; txt('orange2go · ' + monthHe(f.month), R, 32, 400); y += 20;
+    head('הכנסות לפי נייאקס', N && N.on ? nis2(N.amount) : '');
+    if (!N || !N.on) { txt('אין נתונים מנייאקס לחודש הזה', R, 26, 800, '#C62828'); y += 44; }
+    else {
+      N.machines.forEach(function (m) { room(44); txt(m.name + (m.miss.length ? ' (חסרים ' + m.miss.length + ' ימים)' : ''), R, 26); txt(nis2(m.amount), 90, 26, 400, '#214C39', 'left'); line(); y += 46; });
+      txt('לא כולל כרטיסי פריפייד של העסק. לפני עמלות נייאקס.', R, 22, 400, '#5C7A6B'); y += 36;
+      if (N.wait) { txt(N.wait + ' עסקאות כלולות בסכום ועוד ממתינות לאישור סופי.', R, 22, 400, '#5C7A6B'); y += 36; }
+      if (N.miss) { txt('הסכום חלקי: יש ימים בלי נתונים מנייאקס.', R, 24, 800, '#C62828'); y += 36; }
+    }
+    head('חשבוניות (' + its.length + ')', nis2(f.expenses));
+    its.forEach(function (x) {
+      room(46); var b = bad.filter(function (k) { return k[0] === x; })[0];
+      txt(x.date.split('-').reverse().slice(0, 2).join('/'), R, 26); txt(x.vendor + (x.no ? ' · ' + x.no : ''), R - 110, 26, 400, '#214C39', 'right', 470);
+      if (b || /אולי כפול/.test(x.note || '')) txt(b ? b[1] : 'אולי כפול', 480, 22, 800, '#C62828', 'right', 210);
+      txt(x.amount > 0 ? nis2(x.amount) : 'חסר סכום', 90, 26, 400, x.amount > 0 ? '#214C39' : '#C62828', 'left'); line(); y += 46;
+    });
+    return pages.map(function (c) { return c.toDataURL('image/png'); });
+  });
 }
 function drawFin(d) {
   var box = $('fin'); if (!box || role !== 'admin') return;
@@ -1590,22 +1692,23 @@ function finGo(step) {
   var f = finCache; if (!f) return;
   var y = +f.month.slice(0, 4), m = +f.month.slice(5) + step;
   if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
-  finMonth = y + '-' + ('0' + m).slice(-2);
-  toast('טוען...');
-  api({ api: 'fin', month: finMonth }).then(function (r) { finCache = r.data.fin; draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+  finLoad(y + '-' + ('0' + m).slice(-2));
 }
-var expFile = '';
-function expBox() {
-  var f = finCache; expFile = '';
-  overlay('<div class="ovn">הוצאה חדשה</div>' +
-    '<label class="btn" style="display:block;text-align:center">צילום או קובץ של החשבונית<input type="file" accept="image/*,application/pdf" style="display:none" onchange="expPick(this)"></label>' +
-    '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא נבחר קובץ (אפשר גם בלי)</div>' +
-    '<label>סכום ₪</label><input id="x-amt" type="number" inputmode="decimal" placeholder="למשל 350">' +
-    '<label>ספק</label><input id="x-ven" placeholder="למשל: פרדס כהן">' +
-    '<div class="row2"><div style="flex:1"><label>תאריך</label><input id="x-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
-    '<div style="flex:1"><label>קטגוריה</label><select id="x-cat">' + f.catList.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div></div>' +
-    '<label>מכונה</label><select id="x-m"><option value="">כללי (כל העסק)</option>' + f.names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
-    '<label>הערה</label><input id="x-note" placeholder="לא חובה">' +
+function finLoad(ym) {
+  finMonth = ym; toast('טוען...');
+  api({ api: 'fin', month: finMonth }).then(function (r) { finCache = r.data.fin; $('toast').style.display = 'none'; draw(r.data); }).catch(function (e) { toast('שגיאה: ' + e.message); });
+}
+var expFile = '', expRid = '';
+function expBox() { // טופס אחד קצר לכולם (27/12). מי העלה נרשם לבד
+  var f = finCache || (data && data.fin) || {}; expFile = ''; expRid = newId();
+  overlay('<div class="ovn">העלאת חשבונית</div>' +
+    '<label class="btn" style="display:block;text-align:center">' + ic('note') + ' צילום או קובץ<input type="file" accept="image/*,application/pdf" style="display:none" onchange="expPick(this)"></label>' +
+    '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא נבחר קובץ</div>' +
+    '<label for="x-amt">סכום ₪ (כולל מע״מ)</label><input id="x-amt" type="number" inputmode="decimal" placeholder="למשל 350">' +
+    '<label for="x-ven">ממי</label><input id="x-ven" placeholder="שם העסק שעל החשבונית">' +
+    '<label for="x-date">תאריך החשבונית</label><input id="x-date" type="date" value="' + ymd(new Date()) + '">' +
+    '<div class="row2"><div style="flex:1"><label for="x-cat">על מה</label><select id="x-cat">' + (f.catList || ['אחר']).map(function (c) { return '<option' + (c === 'אחר' ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+    '<div style="flex:1"><label for="x-no">מספר חשבונית</label><input id="x-no" placeholder="לא חובה"></div></div>' +
     '<button class="btn" id="x-save" onclick="expSave()">שמירה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function expPick(inp) {
@@ -1627,12 +1730,14 @@ function expPick(inp) {
   img.src = URL.createObjectURL(f);
 }
 function expSave() {
-  var p = { api: 'exp', amount: $('x-amt').value, vendor: $('x-ven').value.trim(), date: $('x-date').value, cat: $('x-cat').value, machine: $('x-m').value, note: $('x-note').value, file: expFile, month: ($('x-date').value || '').slice(0, 7) };
+  var p = { api: 'exp', rid: expRid, amount: $('x-amt').value, vendor: $('x-ven').value.trim(), date: $('x-date').value, cat: $('x-cat').value, no: $('x-no').value.trim(), file: expFile, month: ($('x-date').value || '').slice(0, 7) };
+  if (!expFile) { toast('צריך צילום או קובץ'); return; }
   if (!(parseFloat(p.amount) > 0)) { toast('צריך סכום'); return; }
-  if (!p.vendor) { toast('צריך ספק'); return; }
+  if (!p.vendor) { toast('צריך לכתוב ממי'); return; }
+  if (!p.date) { toast('צריך תאריך'); return; }
   $('x-save').disabled = true; toast('שומר...');
-  apiPost(p).then(function (r) { finMonth = p.month; finCache = r.data.fin; overlay(''); toast(r.msg); draw(r.data); })
-    .catch(function (e) { $('x-save').disabled = false; toast('שגיאה: ' + e.message); });
+  apiPost(p).then(function (r) { overlay(''); toast(r.msg); if (r.data) { if (r.data.fin && !r.data.fin.error) { finMonth = r.data.fin.month; finCache = r.data.fin; } draw(r.data); } })
+    .catch(function (e) { if ($('x-save')) $('x-save').disabled = false; toast('שגיאה: ' + e.message); });
 }
 // העובד מצלם חשבונית (27/12): צילום, סכום, ספק. נכנס לחשבוניות של השותפים
 function wExpBox() {

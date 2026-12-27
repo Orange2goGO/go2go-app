@@ -1,7 +1,7 @@
 ﻿// go2go service worker: התראות + עבודה מהירה
 const API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
-const SHELL = 'go2go-shell-v79';
-const FILES = ['./', 'index.html', 'app.js?v=79', 'logo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const SHELL = 'go2go-shell-v80';
+const FILES = ['./', 'index.html', 'app.js?v=80', 'logo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -47,7 +47,7 @@ self.addEventListener('push', e => {
     for (const a of list.slice(0, 3).reverse()) {
       await self.registration.showNotification(a.title, {
         body: a.body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'a' + a.id, lang: 'he', dir: 'rtl',
-        data: { tab: /סבב|ממלאים|מילוי|בוקר|תגבור|יוצא/.test(a.title) ? 'plan' : /ליד|לחזור אליהם/.test(a.title) ? 'lead' : /להיגמר:/.test(a.title) ? 'inv' : /הערה|תמונה/.test(a.title) ? 'alerts' : 'mac' }
+        data: { tab: /רואה החשבון/.test(a.title) ? 'print' : /סבב|ממלאים|מילוי|בוקר|תגבור|יוצא/.test(a.title) ? 'plan' : /ליד|לחזור אליהם/.test(a.title) ? 'lead' : /להיגמר:/.test(a.title) ? 'inv' : /הערה|תמונה/.test(a.title) ? 'alerts' : 'mac' }
       });
     }
   })());
