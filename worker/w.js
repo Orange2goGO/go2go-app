@@ -104,13 +104,14 @@ function vPlan() {
 }
 function vMac() {
   if (!data) return '<div class="none">טוען...</div>';
-  var M = data.machines.slice().sort(function (a, b) { return idx(a.name) - idx(b.name); }), h = '';
+  var M = data.machines.slice().sort(function (a, b) { return idx(a.name) - idx(b.name); }), h = '', F = '';
   var on1 = M.filter(on).length, off1 = M.length - on1;
   h = '<div class="sum"><span class="net">' + ic('net') + on1 + ' מחוברות</span>' + (off1 ? '<span class="net off">' + ic('net') + off1 + (off1 === 1 ? ' מנותקת' : ' מנותקות') + '</span>' : '') + '</div>';
-  var f = function (x, t, b) { h += '<div class="flt"><div><b>' + esc(x.he) + '</b>' + esc(t) + '</div>' + (b || '') + '</div>'; };
+  var f = function (x, t, b) { F += '<div class="flt"><div><b>' + esc(x.he) + '</b>' + esc(t) + '</div>' + (b || '') + '</div>'; };
   (data.faults || []).forEach(function (y) { f(by(y.machine) || { he: y.he || y.machine }, y.text, '<button class="sm" onclick="clr(\'' + esc(y.id) + '\')">טופל</button>'); });
   M.forEach(function (x) { if (!on(x)) f(x, 'מנותקת'); });
   M.forEach(function (x) { if (x.cleanDays == null || x.cleanDays >= CLEAN) f(x, 'דיפ קלין' + (x.cleanDays == null ? '' : ' · ' + x.cleanDays + ' ימים'), '<button class="sm" onclick="cln(\'' + esc(x.name) + '\')">בוצע</button>'); });
+  if (F) h += '<h2>תקלות</h2>' + F + '<h2>מכונות</h2>';
   return h + M.map(function (x) { return row(x.he, cupBar(x), '<span class="net' + (on(x) ? '' : ' off') + '" role="img" aria-label="' + (on(x) ? 'מחובר' : 'מנותק') + '">' + ic('net') + '</span>', x.addr || x.he); }).join('');
 }
 function clr(id) { ask('התקלה טופלה?', 'כן', function () { act({ api: 'clear', id: id }); data.faults = data.faults.filter(function (y) { return String(y.id) !== id; }); setData(data); }); }
