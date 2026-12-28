@@ -1,7 +1,7 @@
 ﻿// go2go service worker: התראות + עבודה מהירה
 const API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
-const SHELL = 'go2go-shell-v79';
-const FILES = ['./', 'index.html', 'app.js?v=79', 'logo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const SHELL = 'go2go-shell-v79.1';
+const FILES = ['./', 'index.html', 'app.js?v=79.1', 'logo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
