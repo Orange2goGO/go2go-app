@@ -2,6 +2,7 @@
 var API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
 // המספרים של החישוב
 var CUPS = 75, CRATE = 12.5, KG = 12, MAX_KG = 400, EXTRA = 1.2, TOMORROW = 8; // בראשון ובשלישי קונים גם למחר: פרטנר ועזריאלי חולון
+var HOME = { 2: 7, 4: 8 }; // כמה משאירים בבית של יובל בשלישי ובחמישי, ביחד 15 לשישי ושבת
 var CLEAN = 7;
 var ORDER = ['Partner Rosh HaAyin', 'PT Bull Market', '__home', 'Holon Sayarim', 'Azrieli Holon', 'Azrieli Ramla']; // סדר קבוע
 
@@ -82,9 +83,9 @@ function plan() {
   if (t.type !== 'work') return { off: true };
   var S = t.stops.filter(function (s) { return by(s.m); }).sort(function (a, b) { return idx(a.m) - idx(b.m); }), need = 0, max = Math.floor(MAX_KG / KG);
   S.forEach(function (s) { var x = by(s.m); s.full = full(x, s); s.n = crates(x); if (!s.full) need += s.n; });
-  var leave = t.fromCar ? 0 : Math.max(0, Math.min(t.leave || 0, max - need)); // קודם המכונות, ואז מה שמשאירים בבית של יובל
+  var leave = Math.max(0, Math.min(HOME[d.getDay()] || 0, max - need)); // קודם המכונות, ואז מה שמשאירים בבית של יובל
   var n = Math.min(max, Math.ceil(need * EXTRA) + leave + (d.getDay() === 0 || d.getDay() === 2 ? TOMORROW : 0));
-  var k = get('load', {}); if (k.day !== key) k = { day: key, n: 0, leave: leave }; // אחרי שממלאים, המספר לקנייה לא יורד
+  var k = get('load', {}); if (k.day !== key || k.v !== 4) k = { v: 4, day: key, n: 0, leave: leave }; // אחרי שממלאים, המספר לקנייה לא יורד
   if (n > k.n) k.n = n; put('load', k);
   return { S: S, n: k.n, leave: k.leave, pack: !t.fromCar };
 }
