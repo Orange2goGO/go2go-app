@@ -1,7 +1,7 @@
 // orange2go לעובד: נוכחות, סבב של היום, מכונות, מחסן. זה הכול.
 var API = 'https://script.google.com/macros/s/AKfycbz2XgToCgu_mWmyUOduU6KxQF2RPe49ZoD9cv6BBLKoBlerskbwKGkOg_pnmf1khPOw/exec';
 // המספרים של החישוב
-var CUPS = 75, CRATE = 12.5, KG = 12, MAX_KG = 400, EXTRA = 1.2, TOMORROW = 8; // בראשון ובשלישי קונים גם למחר: פרטנר ועזריאלי חולון
+var CUPS = 75, CRATE = 12.5, KG = 12, MAX_KG = 400, EXTRA = 1.1, TOMORROW = 8; // בראשון ובשלישי קונים גם למחר: פרטנר ועזריאלי חולון
 var HOME = { 2: 7, 4: 8 }; // כמה משאירים בבית של יובל בשלישי ובחמישי, ביחד 15 לשישי ושבת
 var CLEAN = 7;
 var ORDER = ['Partner Rosh HaAyin', 'PT Bull Market', '__home', 'Holon Sayarim', 'Azrieli Holon', 'Azrieli Ramla']; // סדר קבוע
@@ -15,7 +15,7 @@ function today() { var d = new Date(); return two(d.getDate()) + '/' + two(d.get
 function now() { var d = new Date(); return two(d.getHours()) + ':' + two(d.getMinutes()); }
 function toast(t) { var x = $('toast'); x.textContent = String(t).replace(/^[^\u0590-\u05FF0-9]+/, ''); x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { x.style.display = 'none'; }, 3000); }
 function ask(t, ok, fn) { var d = $('dlg'); d.innerHTML = '<div role="dialog" aria-modal="true">' + esc(t) + '<button class="big">' + ok + '</button><button class="big w">לא</button></div>'; d.style.display = 'flex'; var b = d.querySelectorAll('button'), end = function () { d.style.display = 'none'; }; b[0].onclick = function () { end(); fn(); }; b[1].onclick = end; }
-var I = { att: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>', plan: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', mac: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6v5H9zM9 16h6"/>', inv: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', net: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5v.01"/>', ok: '<path d="M4 12.5l5.5 5.5L20 7"/>' };
+var I = { att: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>', plan: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', mac: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6v5H9zM9 16h6"/>', inv: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', net: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5v.01"/>', prev: '<path d="M9 5l7 7-7 7"/>', next: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M4 12.5l5.5 5.5L20 7"/>' };
 function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>'; }
 
 var code = get('code', ''), data = get('data', null), st = get('st', null), cur = 'att', busy = {};
@@ -76,29 +76,37 @@ function idx(m) { var i = ORDER.indexOf(m); return i < 0 ? 99 : i; }
 function waze(a) { return '<a class="wz" target="_blank" rel="noopener" aria-label="וויז" href="https://waze.com/ul?q=' + encodeURIComponent(a) + '&navigate=yes">' + ic('plan') + '</a>'; }
 function cupBar(x) { var n = cups(x); return '<div class="cup"><b>' + (n == null ? '?' : n) + '</b><div class="bar">' + (n ? '<i style="width:' + Math.round(n / CUPS * 100) + '%"></i>' : '') + '</div></div>'; }
 function row(name, mid, side, addr) { return '<div class="row"><div class="n"><b>' + esc(name) + '</b>' + mid + '</div>' + side + waze(addr) + '</div>'; }
-function cr(n) { return '<div class="cr"><b>' + n + '</b>' + (n === 1 ? 'ארגז' : 'ארגזים') + '</div>'; }
+function cr(n, one) { return '<div class="cr"><b>' + n + '</b>' + ((one || n) === 1 ? 'ארגז' : 'ארגזים') + '</div>'; }
+var off = 0, DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']; // off: כמה ימים קדימה מסתכלים
 function plan() {
-  var t = data.route && data.route.days && data.route.days[0], d = new Date(), key = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  var L = (data.route && data.route.days) || [], t = L[0], d = new Date(), key = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
   if (!t || t.day !== key) return null; // נתונים של אתמול: לא מציגים סבב ישן
-  if (t.type !== 'work') return { off: true };
+  off = Math.max(0, Math.min(off, L.length - 1, 6)); t = L[off]; d.setDate(d.getDate() + off);
+  if (t.type !== 'work') return { off: true, d: d };
   var S = t.stops.filter(function (s) { return by(s.m); }).sort(function (a, b) { return idx(a.m) - idx(b.m); }), need = 0, max = Math.floor(MAX_KG / KG);
-  S.forEach(function (s) { var x = by(s.m); s.full = full(x, s); s.n = crates(x); if (!s.full) need += s.n; });
-  var leave = Math.max(0, Math.min(HOME[d.getDay()] || 0, max - need)); // קודם המכונות, ואז מה שמשאירים בבית של יובל
+  S.forEach(function (s) { var x = by(s.m); s.full = !off && full(x, s); s.n = off ? Math.ceil(CUPS / CRATE) : crates(x); if (!s.full) need += s.n; });
+  var home = HOME[d.getDay()] || 0, leave = off ? home : Math.max(0, Math.min(home, max - need)); // קודם המכונות, ואז מה שמשאירים בבית של יובל
   var n = Math.min(max, Math.ceil(need * EXTRA) + leave + (d.getDay() === 0 || d.getDay() === 2 ? TOMORROW : 0));
-  var k = get('load', {}); if (k.day !== key || k.v !== 4) k = { v: 4, day: key, n: 0, leave: leave }; // אחרי שממלאים, המספר לקנייה לא יורד
+  if (off) return { S: S, n: n, leave: leave, pack: !t.fromCar, d: d }; // יום אחר: עוד לא יודעים כמה יחסר, אז המקסימום
+  var k = get('load', {}); if (k.day !== key || k.v !== 5) k = { v: 5, day: key, n: 0, leave: leave }; // אחרי שממלאים, המספר לקנייה לא יורד
   if (n > k.n) k.n = n; put('load', k);
-  return { S: S, n: k.n, leave: k.leave, pack: !t.fromCar };
+  return { S: S, n: k.n, leave: k.leave, pack: !t.fromCar, d: d };
 }
+function dayBar(d) {
+  return '<div class="day"><button aria-label="היום הקודם" onclick="setDay(-1)"' + (off ? '' : ' disabled') + '>' + ic('prev') + '</button><b>' + DAYS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + '</b><button aria-label="היום הבא" onclick="setDay(1)"' + (off < 6 ? '' : ' disabled') + '>' + ic('next') + '</button></div>';
+}
+function setDay(k) { off += k; draw(); }
 function vPlan() {
   var p = data && plan(); if (!p) return '<div class="none">טוען...</div>';
-  if (p.off) return '<div class="none">אין סבב היום</div>';
-  var R = data.route, h = '<div class="load"><span><b>' + p.n + '</b>ארגזים</span><span><b>' + p.n * KG + '</b>ק״ג</span></div>';
+  if (p.off) return dayBar(p.d) + '<div class="none">אין סבב</div>';
+  var upto = off ? '<small>עד</small> ' : '';
+  var R = data.route, h = dayBar(p.d) + '<div class="load"><span><b>' + upto + p.n + '</b>ארגזים</span><span><b>' + upto + p.n * KG + '</b>ק״ג</span></div>';
   if (p.pack && R.start) h += row('בית האריזה', '', '', R.start.addr);
   var home = p.leave && R.homeDrop ? row(R.homeDrop.he, '', cr(p.leave), R.homeDrop.addr) : '', put1 = false;
   p.S.forEach(function (s) {
     var x = by(s.m);
     if (!put1 && idx(s.m) > idx('__home')) { h += home; put1 = true; }
-    h += row(x.he, cupBar(x), s.full ? '<div class="cr">' + ic('ok') + '</div>' : cr(s.n), x.addr || x.he);
+    h += row(x.he, off ? '' : cupBar(x), s.full ? '<div class="cr">' + ic('ok') + '</div>' : cr(upto + s.n, s.n), x.addr || x.he);
   });
   return h + (put1 ? '' : home);
 }
@@ -146,7 +154,7 @@ function draw() {
   $('ttl').textContent = T[cur][0]; $('m').innerHTML = T[cur][1]();
   $('nav').innerHTML = Object.keys(T).map(function (k) { return '<button class="' + (k === cur ? 'on' : '') + '" onclick="go(\'' + k + '\')">' + ic(k) + T[k][0] + '</button>'; }).join('');
 }
-function go(k) { cur = k; draw(); scrollTo(0, 0); }
+function go(k) { cur = k; off = 0; draw(); scrollTo(0, 0); }
 function start() { $('login').hidden = true; $('app').hidden = false; draw(); load(); }
 $('login').onsubmit = function (e) {
   e.preventDefault(); var p = $('ph').value.replace(/\D/g, ''), w = $('pw').value.replace(/\D/g, ''); if (!p || !w) return;
@@ -156,6 +164,6 @@ $('login').onsubmit = function (e) {
 };
 if (code) start(); else $('login').hidden = false;
 setInterval(function () { if (code && document.visibilityState === 'visible') load(); }, 60000);
-document.addEventListener('visibilitychange', function () { if (code && document.visibilityState === 'visible') { draw(); load(); } });
+document.addEventListener('visibilitychange', function () { if (code && document.visibilityState === 'visible') { off = 0; draw(); load(); } });
 addEventListener('online', flush);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
