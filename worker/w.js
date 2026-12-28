@@ -104,9 +104,11 @@ function vPlan() {
 function vMac() {
   if (!data) return '<div class="none">טוען...</div>';
   var M = data.machines.slice().sort(function (a, b) { return idx(a.name) - idx(b.name); }), h = '';
+  var on1 = M.filter(on).length, off1 = M.length - on1;
+  h = '<div class="sum"><span class="net">' + ic('net') + on1 + ' מחוברות</span>' + (off1 ? '<span class="net off">' + ic('net') + off1 + (off1 === 1 ? ' מנותקת' : ' מנותקות') + '</span>' : '') + '</div>';
   var f = function (x, t, b) { h += '<div class="flt"><div><b>' + esc(x.he) + '</b>' + esc(t) + '</div>' + (b || '') + '</div>'; };
   (data.faults || []).forEach(function (y) { f(by(y.machine) || { he: y.he || y.machine }, y.text, '<button class="sm" onclick="clr(\'' + esc(y.id) + '\')">טופל</button>'); });
-  M.forEach(function (x) { if (!on(x)) f(x, 'אין אינטרנט'); });
+  M.forEach(function (x) { if (!on(x)) f(x, 'מנותקת'); });
   M.forEach(function (x) { if (x.cleanDays == null || x.cleanDays >= CLEAN) f(x, 'דיפ קלין' + (x.cleanDays == null ? '' : ' · ' + x.cleanDays + ' ימים'), '<button class="sm" onclick="cln(\'' + esc(x.name) + '\')">בוצע</button>'); });
   return h + M.map(function (x) { return row(x.he, cupBar(x), '<span class="net' + (on(x) ? '' : ' off') + '" role="img" aria-label="' + (on(x) ? 'מחובר' : 'מנותק') + '">' + ic('net') + '</span>', x.addr || x.he); }).join('');
 }
@@ -115,19 +117,24 @@ function cln(m) { ask('נעשה דיפ קלין ב' + by(m).he + '?', 'כן', fu
 
 // ---------- מחסן של העובד ----------
 function items() { return ((data && data.inv && data.inv.items) || []); }
+function isPart(x) { return x.per > 0; } // חלק של דיפ קלין
+function canClean() { var n = null; items().filter(isPart).forEach(function (x) { var k = Math.floor((+x.wk || 0) / x.per); n = n == null ? k : Math.min(n, k); }); return n || 0; }
+function invRow(x) {
+  var i = esc(x.id);
+  return '<div class="row">' + (x.img ? '<img class="pic" alt="" src="' + esc(x.img) + '">' : '') + '<div class="n"><b>' + esc(x.name) + '</b></div><div class="q"><button aria-label="פחות" onclick="step(\'' + i + '\',-1)">−</button><input id="i-' + i + '" type="number" inputmode="decimal" min="0" aria-label="' + esc(x.name) + '" value="' + (+x.wk || 0) + '" onchange="setQ(\'' + i + '\')"><button aria-label="יותר" onclick="step(\'' + i + '\',1)">+</button></div></div>';
+}
 function vInv() {
   if (!data) return '<div class="none">טוען...</div>';
-  var first = ['oranges', 'cups', 'lids'], L = items().slice().sort(function (a, b) { var p = first.indexOf(a.id), q = first.indexOf(b.id); return (p < 0 ? 9 : p) - (q < 0 ? 9 : q); });
-  return L.map(function (x) {
-    var i = esc(x.id);
-    return '<div class="row">' + (x.img ? '<img class="pic" alt="" src="' + esc(x.img) + '">' : '') + '<div class="n"><b>' + esc(x.name) + '</b></div><div class="q"><button aria-label="פחות" onclick="step(\'' + i + '\',-1)">−</button><input id="i-' + i + '" type="number" inputmode="decimal" min="0" aria-label="' + esc(x.name) + '" value="' + (+x.wk || 0) + '" onchange="setQ(\'' + i + '\')"><button aria-label="יותר" onclick="step(\'' + i + '\',1)">+</button></div></div>';
-  }).join('');
+  var P = items().filter(isPart), dirty = P.some(function (x) { return x.dwk > 0; });
+  return ['oranges', 'cups', 'lids'].map(function (k) { return items().filter(function (x) { return x.id === k; })[0]; }).filter(Boolean).map(invRow).join('') +
+    (P.length ? '<div class="load cat"><span>דיפ קלין<br>אפשר לעשות</span><b id="can">' + canClean() + '</b>' + (dirty ? '<button class="sm w" onclick="wash()">שטפתי</button>' : '') + '</div>' + P.map(invRow).join('') : '');
 }
+function wash() { items().filter(isPart).forEach(function (x) { x.wk = (+x.wk || 0) + (+x.dwk || 0); x.dwk = 0; }); act({ api: 'inv', id: 'all', act: 'wash', loc: 'wk' }); setData(data); } // החלקים שנשטפו חוזרים להיות מוכנים
 function step(id, k) { var e = $('i-' + id); e.value = Math.max(0, Math.round(((+e.value || 0) + k) * 10) / 10); setQ(id); }
 function setQ(id) { // נשמר שנייה אחרי הלחיצה האחרונה
   var x = items().filter(function (y) { return y.id === id; })[0], v = $('i-' + id).value;
   if (v === '' || !(+v >= 0)) { $('i-' + id).value = +x.wk || 0; return; }
-  x.wk = +v; put('data', data); clearTimeout(busy[id]);
+  x.wk = +v; put('data', data); if ($('can')) $('can').textContent = canClean(); clearTimeout(busy[id]);
   busy[id] = setTimeout(function () { delete busy[id]; act({ api: 'inv', id: id, act: 'set', loc: 'wk', n: x.wk, d: +x.dwk || 0 }); }, 1000);
 }
 
