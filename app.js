@@ -1099,7 +1099,7 @@ function drawPlan(d) {
   // --- תפוזים בבית ---
   if (role === 'worker') html += t.type !== 'work' && nextWork && nextWork.leave ? '<button class="btn grey" onclick="homeBox(\'add\',' + nextWork.leave + ')">השארתי ארגזים ' + HOME_WHERE + '</button>' : '';
   if (role !== 'worker') html += weekStrip(R); // לעובד: רק היום
-  if (role === 'worker' || partner()) html += '<button class="btn grey" style="margin-top:12px" onclick="wExpBox()">' + ic('note') + ' צילום חשבונית</button>';
+  html += '<button class="btn grey" style="margin-top:12px" onclick="wExpBox()">' + ic('note') + ' צילום חשבונית</button>';
   box.innerHTML = html;
   if (wkOpen) drawWeek();
 }
@@ -1562,7 +1562,7 @@ function expSave() {
 }
 // העובד מצלם חשבונית (27/12): צילום, סכום, ספק. נכנס לחשבוניות של השותפים
 function wExpBox() {
-  expFile = ''; var p = partner(); // לשותף: גם קובץ מהטלפון, וכל הקטגוריות
+  expFile = ''; var p = role === 'admin'; // לשותפים ולאבא: גם קובץ מהטלפון, וכל הקטגוריות
   overlay('<div class="ovn">צילום חשבונית</div>' +
     '<label class="btn" style="display:block;text-align:center">' + ic('note') + (p ? ' צילום או קובץ' : ' לצלם את החשבונית') + '<input type="file" accept="image/*,application/pdf"' + (p ? '' : ' capture="environment"') + ' style="display:none" onchange="expPick(this)"></label>' +
     '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא צולם</div>' +
@@ -1573,7 +1573,7 @@ function wExpBox() {
 }
 function wExpSave() {
   var p = { api: 'exp', amount: $('x-amt').value, vendor: $('x-ven').value.trim(), cat: $('x-cat').value, file: expFile, date: new Date().toISOString().slice(0, 10) };
-  if (partner()) p.note = 'העלה ' + myName(); // שידעו מי מהשותפים העלה
+  if (role === 'admin') p.note = 'העלה ' + myName(); // שידעו מי העלה
   if (!expFile) { toast('צריך לצלם את החשבונית'); return; }
   if (!(parseFloat(p.amount) > 0)) { toast('צריך סכום'); return; }
   if (!p.vendor) { toast('צריך לכתוב ממי'); return; }
