@@ -133,6 +133,8 @@ h2,.sect{color:var(--green)}
 #login h2{color:var(--green);font-weight:800}
 #login .slogan{color:var(--orange);font-weight:800;font-size:20px;margin:-6px 0 14px}
 #login input{border-color:var(--line)}
+#login input::placeholder{letter-spacing:0;font-size:20px}
+#login #pass{margin-top:10px}
 /* ---- מותג: סידור השבוע ---- */
 .wcard{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;cursor:pointer}
 .wlink{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
@@ -270,8 +272,8 @@ main,.mbody,.ovbox{zoom:var(--z,1)} /* גודל הטקסט מההגדרות. ה�
   <img src="icon-512.png" alt="">
   <h2>ברוכים הבאים ל־orange2go</h2>
   <div class="slogan">בוחרים בריא. שותים טרי.</div>
-  <div class="sub">הקלד את קוד הכניסה או את מספר הטלפון שלך</div>
-  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="15">
+  <input id="code" type="tel" inputmode="tel" autocomplete="username" maxlength="16" placeholder="מספר טלפון" aria-label="מספר טלפון">
+  <input id="pass" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" placeholder="סיסמה" aria-label="סיסמה">
   <button class="btn" onclick="doLogin()">כניסה</button>
   <div class="msg" id="lmsg" style="color:var(--red)"></div>
 </div>
@@ -350,6 +352,6 @@ main,.mbody,.ovbox{zoom:var(--z,1)} /* גודל הטקסט מההגדרות. ה�
 </nav>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=81"></script>
+<script src="app.js?v=82"></script>
 </body>
 </html>

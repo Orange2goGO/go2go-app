@@ -123,20 +123,22 @@ function cfg(key, val) {
 
 // ---------- כניסה ----------
 function doLogin() {
-  var c = $('code').value.trim();
+  var c = $('code').value.trim(), w = $('pass').value.replace(/\D/g, '');
   if (!c) return;
+  if (w) c = c.replace(/\D/g, '').replace(/^972/, '0') + '-' + w; // שותפים: טלפון וסיסמה אישית (29/12)
   $('lmsg').textContent = 'בודק...';
   fetch(API + '?api=login&code=' + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j.role) { $('lmsg').textContent = 'הקוד לא נכון. נסה שוב.'; return; }
+    if (!j.role) { $('lmsg').textContent = 'הטלפון או הסיסמה לא נכונים.'; return; }
     code = c; role = j.role; if (j.me) localStorage.setItem('go2go_name', j.me);
     localStorage.setItem('go2go_code', code); localStorage.setItem('go2go_role', role);
-    cfg('code', code);
+    qPut(qGet().map(function (x) { if (String(x.code).split('-')[0] === c.split('-')[0] && x.code !== c) { x.code = c; delete x.err; } return x; })); // פעולות שחיכו מלפני הסיסמה
+    cfg('code', code); $('pass').value = '';
     start();
   }).catch(function () { $('lmsg').textContent = 'אין חיבור לאינטרנט. נסה שוב.'; });
 }
 function logoutAsk() {
   var n = qGet().filter(function (x) { return !x.note; }).length;
-  ask({ t: 'לצאת מהאפליקציה?', s: n ? 'שימו לב: ' + (n === 1 ? 'פעולה אחת עוד לא נשלחה. היא תישלח' : n + ' פעולות עוד לא נשלחו. הן יישלחו') + ' כשנכנסים שוב עם קליטה.' : 'כדי להיכנס שוב צריך את הקוד או את מספר הטלפון.', ok: 'יציאה' }).then(function (y) { if (y) logout(); });
+  ask({ t: 'לצאת מהאפליקציה?', s: n ? 'שימו לב: ' + (n === 1 ? 'פעולה אחת עוד לא נשלחה. היא תישלח' : n + ' פעולות עוד לא נשלחו. הן יישלחו') + ' כשנכנסים שוב עם קליטה.' : 'כדי להיכנס שוב צריך את מספר הטלפון' + (role === 'admin' ? ' והסיסמה.' : '.'), ok: 'יציאה' }).then(function (y) { if (y) logout(); });
 }
 function logout() {
   localStorage.removeItem('go2go_code'); localStorage.removeItem('go2go_role');
@@ -706,6 +708,7 @@ function start() {
   }
   tab(t);
   if (role !== 'sales') pushBar();
+  if (role === 'admin' && 'PushManager' in window && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('go2go_push') !== code) enablePush(); // נכנסו עם סיסמה: ההתראות ממשיכות לבד
   qBar(); qFlush();
   if (role === 'worker' && !myName()) askName();
 }
@@ -715,7 +718,8 @@ if ('serviceWorker' in navigator) {
 }
 setInterval(function () { if (code && document.visibilityState === 'visible' && cur !== 'att') loadData(); }, 60000);
 document.addEventListener('visibilitychange', function () { if (code && document.visibilityState === 'visible') refresh(); });
-$('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+$('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('pass').focus(); });
+$('pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
 if (code) { cfg('code', code); start(); } else { $('login').style.display = 'block'; }
 
 // ---------- שליחת פרטים ללקוח (רק מנהל) ----------
@@ -1095,7 +1099,7 @@ function drawPlan(d) {
   // --- תפוזים בבית ---
   if (role === 'worker') html += t.type !== 'work' && nextWork && nextWork.leave ? '<button class="btn grey" onclick="homeBox(\'add\',' + nextWork.leave + ')">השארתי ארגזים ' + HOME_WHERE + '</button>' : '';
   if (role !== 'worker') html += weekStrip(R); // לעובד: רק היום
-  if (role === 'worker') html += '<button class="btn grey" style="margin-top:12px" onclick="wExpBox()">' + ic('note') + ' צילום חשבונית</button>';
+  if (role === 'worker' || partner()) html += '<button class="btn grey" style="margin-top:12px" onclick="wExpBox()">' + ic('note') + ' צילום חשבונית</button>';
   box.innerHTML = html;
   if (wkOpen) drawWeek();
 }
@@ -1558,17 +1562,18 @@ function expSave() {
 }
 // העובד מצלם חשבונית (27/12): צילום, סכום, ספק. נכנס לחשבוניות של השותפים
 function wExpBox() {
-  expFile = '';
+  expFile = ''; var p = partner(); // לשותף: גם קובץ מהטלפון, וכל הקטגוריות
   overlay('<div class="ovn">צילום חשבונית</div>' +
-    '<label class="btn" style="display:block;text-align:center">' + ic('note') + ' לצלם את החשבונית<input type="file" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="expPick(this)"></label>' +
+    '<label class="btn" style="display:block;text-align:center">' + ic('note') + (p ? ' צילום או קובץ' : ' לצלם את החשבונית') + '<input type="file" accept="image/*,application/pdf"' + (p ? '' : ' capture="environment"') + ' style="display:none" onchange="expPick(this)"></label>' +
     '<div id="x-prev" class="small" style="text-align:center;margin:6px 0">עוד לא צולם</div>' +
     '<label>סכום ₪</label><input id="x-amt" type="number" inputmode="decimal" placeholder="למשל 350">' +
-    '<label>ממי</label><input id="x-ven" value="פז פרי הזהב">' +
-    '<label>על מה</label><select id="x-cat"><option>תפוזים</option><option>דלק ונסיעות</option><option>ניקוי וחלקים</option><option>אחר</option></select>' +
+    '<label>ממי</label><input id="x-ven" value="' + (p ? '' : 'פז פרי הזהב') + '">' +
+    '<label>על מה</label><select id="x-cat">' + (p ? ['תפוזים', 'כוסות ומכסים', 'ניקוי וחלקים', 'דלק ונסיעות', 'שכירות מקום', 'תיקונים', 'אחר'] : ['תפוזים', 'דלק ונסיעות', 'ניקוי וחלקים', 'אחר']).map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select>' +
     '<button class="btn" id="x-save" onclick="wExpSave()">שליחה</button><button class="btn grey" onclick="overlay(\'\')">ביטול</button>');
 }
 function wExpSave() {
   var p = { api: 'exp', amount: $('x-amt').value, vendor: $('x-ven').value.trim(), cat: $('x-cat').value, file: expFile, date: new Date().toISOString().slice(0, 10) };
+  if (partner()) p.note = 'העלה ' + myName(); // שידעו מי מהשותפים העלה
   if (!expFile) { toast('צריך לצלם את החשבונית'); return; }
   if (!(parseFloat(p.amount) > 0)) { toast('צריך סכום'); return; }
   if (!p.vendor) { toast('צריך לכתוב ממי'); return; }
